@@ -185,49 +185,46 @@ export function useHostSession(roomId: string, profile: Profile) {
     if (stateRef.current === 'live') setState('ready');
   }, [releaseStream, setState]);
 
-  const startSharing = useCallback(
-    async ({ audio = true }: { audio?: boolean } = {}) => {
-      const session = sessionRef.current;
-      if (!session || stateRef.current !== 'ready') return;
-      setError(null);
-      setState('starting');
-      const attempt = ++attemptRef.current;
-      // A cancelled request can still resolve later; only the latest one may go live.
-      const stillStarting = () => stateRef.current === 'starting' && attemptRef.current === attempt;
-      setTimeout(() => {
-        if (stillStarting()) setCaptureSlow(true);
-      }, CAPTURE_STUCK_HINT_MS);
-      let stream: MediaStream;
-      try {
-        stream = await startDisplayCapture({ audio });
-      } catch (captureError) {
-        if (stillStarting()) {
-          setError(captureErrorMessage(captureError));
-          setState('ready');
-        }
-        return;
+  const startSharing = useCallback(async () => {
+    const session = sessionRef.current;
+    if (!session || stateRef.current !== 'ready') return;
+    setError(null);
+    setState('starting');
+    const attempt = ++attemptRef.current;
+    // A cancelled request can still resolve later; only the latest one may go live.
+    const stillStarting = () => stateRef.current === 'starting' && attemptRef.current === attempt;
+    setTimeout(() => {
+      if (stillStarting()) setCaptureSlow(true);
+    }, CAPTURE_STUCK_HINT_MS);
+    let stream: MediaStream;
+    try {
+      stream = await startDisplayCapture();
+    } catch (captureError) {
+      if (stillStarting()) {
+        setError(captureErrorMessage(captureError));
+        setState('ready');
       }
-      if (!stillStarting() || sessionRef.current !== session) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
-      streamRef.current = stream;
-      setPreviewStream(stream);
-      setHasShared(true);
-      setAudioMissing(audio && stream.getAudioTracks().length === 0);
-      stream.getVideoTracks()[0]?.addEventListener('ended', stopSharing);
-      // On the Mac the system sound stops right away when the browser lacks the permission.
-      for (const track of stream.getAudioTracks()) {
-        track.addEventListener('ended', () => {
-          if (streamRef.current === stream) setAudioMissing(true);
-        });
-      }
-      session.broadcaster.start(stream);
-      session.socket.emit('host:live', { live: true });
-      setState('live');
-    },
-    [setState, stopSharing],
-  );
+      return;
+    }
+    if (!stillStarting() || sessionRef.current !== session) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    streamRef.current = stream;
+    setPreviewStream(stream);
+    setHasShared(true);
+    setAudioMissing(stream.getAudioTracks().length === 0);
+    stream.getVideoTracks()[0]?.addEventListener('ended', stopSharing);
+    // On the Mac the system sound stops right away when the browser lacks the permission.
+    for (const track of stream.getAudioTracks()) {
+      track.addEventListener('ended', () => {
+        if (streamRef.current === stream) setAudioMissing(true);
+      });
+    }
+    session.broadcaster.start(stream);
+    session.socket.emit('host:live', { live: true });
+    setState('live');
+  }, [setState, stopSharing]);
 
   const cancelStarting = useCallback(() => {
     if (stateRef.current === 'starting') setState('ready');

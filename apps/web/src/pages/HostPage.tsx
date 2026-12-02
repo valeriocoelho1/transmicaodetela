@@ -125,18 +125,6 @@ export function HostPage() {
                 Cancelar
               </Button>
             )}
-            {session.captureSlow && (
-              <Button
-                variant="secondary"
-                icon="mute"
-                onClick={() => {
-                  session.cancelStarting();
-                  void session.startSharing({ audio: false });
-                }}
-              >
-                Compartilhar sem som
-              </Button>
-            )}
             <Button variant="danger" icon="close" onClick={session.endRoom} disabled={!inRoom}>
               Encerrar sala
             </Button>

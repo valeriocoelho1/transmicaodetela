@@ -27,7 +27,7 @@ export function captureErrorMessage(error: unknown): string {
 }
 
 export const CAPTURE_STUCK_MESSAGE =
-  'A janela de compartilhamento não abriu ou travou? Tente sem som. No Mac, confira se o navegador tem permissão em Ajustes do Sistema, Privacidade e Segurança, Gravação de Tela e Áudio do Sistema, e reinicie o navegador depois de liberar.';
+  'A janela de compartilhamento não abriu ou travou? Clique em Cancelar e tente de novo. No Mac, confira se o navegador tem permissão em Ajustes do Sistema, Privacidade e Segurança, Gravação de Tela e Áudio do Sistema, e reinicie o navegador depois de liberar.';
 
 interface DisplayCaptureHints {
   selfBrowserSurface: 'exclude';
@@ -54,7 +54,7 @@ const audio: MediaTrackConstraints = {
 
 // Chromium offers the Mac's system sound from version 141 on (with macOS 14.2 or newer); older
 // versions only get tab audio. If the macOS permission is missing the request may hang, and the
-// host page then offers to share without sound.
+// host page then explains how to grant it.
 const MAC_SYSTEM_AUDIO_MIN_CHROMIUM = 141;
 
 export function offersSystemAudio(userAgent: string): boolean {
