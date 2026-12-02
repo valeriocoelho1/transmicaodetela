@@ -76,7 +76,7 @@ export function ViewerPage() {
               <ReactionLayer reactions={session.reactions} onDone={session.dismissReaction} />
             }
             footer={
-              <div className="stage__bar stage__bar--end">
+              <div className="stage__bar">
                 <ReactionPicker onReact={session.sendReaction} />
               </div>
             }

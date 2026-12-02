@@ -42,6 +42,17 @@ export function ReactionPicker({ onReact }: ReactionPickerProps) {
       className={open ? 'reaction-picker reaction-picker--open' : 'reaction-picker'}
       ref={rootRef}
     >
+      <button
+        type="button"
+        className="reaction-picker__toggle glass"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-controls={trayId}
+        aria-label={open ? 'Fechar reações' : 'Abrir reações'}
+        title="Reações"
+      >
+        <Icon name={open ? 'close' : 'smile'} size={20} />
+      </button>
       <div
         className="reaction-picker__tray glass"
         id={trayId}
@@ -54,7 +65,7 @@ export function ReactionPicker({ onReact }: ReactionPickerProps) {
             key={reaction}
             type="button"
             className="reaction-picker__emoji"
-            style={{ '--i': REACTIONS.length - 1 - index } as CSSProperties}
+            style={{ '--i': index } as CSSProperties}
             onClick={() => react(reaction)}
             aria-label={`Reagir com ${REACTION_LOOKS[reaction].label.toLowerCase()}`}
             title={REACTION_LOOKS[reaction].label}
@@ -63,17 +74,6 @@ export function ReactionPicker({ onReact }: ReactionPickerProps) {
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        className="reaction-picker__toggle glass"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        aria-controls={trayId}
-        aria-label={open ? 'Fechar reações' : 'Abrir reações'}
-        title="Reações"
-      >
-        <Icon name={open ? 'close' : 'smile'} size={20} />
-      </button>
     </div>
   );
 }
