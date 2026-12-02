@@ -8,3 +8,4 @@ allowBuilds:
   unrs-resolver: false
 overrides:
   multer: '>=2.5.0'
+  ws: '>=8.23.0'
