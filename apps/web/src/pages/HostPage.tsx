@@ -135,12 +135,7 @@ export function HostPage() {
           <div className="stack" aria-live="polite">
             {!supported && <Callout tone="error">{UNSUPPORTED_BROWSER_MESSAGE}</Callout>}
             {session.error && <Callout tone="error">{session.error}</Callout>}
-            {session.captureSlow && <Callout tone="info">{CAPTURE_STUCK_MESSAGE}</Callout>}
-            {session.audioMissing && <Callout tone="info">{NO_AUDIO_SHARED_MESSAGE}</Callout>}
           </div>
-          <Card title="Link da sala">
-            <LinkField link={link} />
-          </Card>
           <ViewerList
             viewers={session.viewers.map(({ viewerId, ...profile }) => ({
               id: viewerId,
@@ -154,6 +149,14 @@ export function HostPage() {
                 : `Até ${session.maxViewers} espectadores ao mesmo tempo.`
             }
           />
+          <Card title="Link da sala">
+            <LinkField link={link} />
+          </Card>
+          {/* Tips come last, under what the host uses all the time. */}
+          <div className="stack" aria-live="polite">
+            {session.captureSlow && <Callout tone="info">{CAPTURE_STUCK_MESSAGE}</Callout>}
+            {session.audioMissing && <Callout tone="info">{NO_AUDIO_SHARED_MESSAGE}</Callout>}
+          </div>
         </aside>
       </div>
     </Layout>
