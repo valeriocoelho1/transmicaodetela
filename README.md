@@ -103,7 +103,7 @@ Todas têm padrão, exceto as marcadas. A configuração é validada na partida;
 | `SOCKET_RATE_LIMIT_WINDOW_MS` | `10000`                        | Janela do limite acima                                                                  |
 | `MAX_SOCKETS_PER_IP`          | `20`                           | Sockets simultâneos por endereço do cliente (atrás do proxy, lido do `X-Forwarded-For`) |
 
-Em produção, o `docker-compose.prod.yml` monta essas variáveis a partir do `.env` (veja `.env.example`): `DOMAIN`, `TURN_SECRET`, `PUBLIC_IP`, `PRIVATE_IP`, `APP_VERSION` e, opcionalmente, `MAX_VIEWERS_PER_ROOM`.
+Em produção, o `docker-compose.prod.yml` monta essas variáveis a partir do `.env` (veja `.env.example`): `DOMAIN`, `TURN_SECRET`, `PUBLIC_IP`, `PRIVATE_IP` e, opcionalmente, `MAX_VIEWERS_PER_ROOM`. A tag das imagens (`APP_VERSION`) é passada no comando, não no `.env`.
 
 ## ⚠️ Limites
 
@@ -145,33 +145,29 @@ docker compose -f docker-compose.prod.yml restart api
 
 ### Deploy automático
 
-Cada push na `main` roda o [workflow de CI](.github/workflows/ci.yml) (typecheck, lint, formatação, testes e build). Se tudo passar, a branch `production` aponta para aquele commit, e um timer systemd na VM publica a versão nova em até 2 minutos, sem nenhum segredo guardado no GitHub. Detalhes e instalação em [`docs/arquitetura/05-infraestrutura.md`](docs/arquitetura/05-infraestrutura.md#deploy-automático).
+Cada push na `main` roda o [workflow de CI](.github/workflows/ci.yml) (typecheck, lint, formatação, testes e build). Se tudo passar, a branch `production` aponta para aquele commit, e um timer systemd na VM publica a versão nova em até 2 minutos, sem nenhum segredo guardado no GitHub. As imagens levam a tag do commit, e se a versão nova não subir com saúde, a VM volta sozinha para a anterior. Detalhes e instalação em [`docs/arquitetura/05-infraestrutura.md`](docs/arquitetura/05-infraestrutura.md#deploy-automático).
 
 ### Publicar uma versão manualmente
 
-Cada versão é uma tag `vX.Y.Z` na `main` (SemVer), descrita no [`CHANGELOG.md`](CHANGELOG.md). Na VM:
+Cada versão é uma tag `vX.Y.Z` na `main` (SemVer), descrita no [`CHANGELOG.md`](CHANGELOG.md). Com o deploy automático ligado, pare o timer antes (`sudo systemctl stop transmicaodetela-deploy.timer`), senão ele volta a VM para a `production` na próxima rodada. Na VM:
 
 ```bash
 git fetch --tags && git checkout vX.Y.Z
 ```
 
-Troque `APP_VERSION` no `.env` para `X.Y.Z` e rode:
-
 ```bash
-docker compose -f docker-compose.prod.yml up -d --build
+APP_VERSION=X.Y.Z docker compose -f docker-compose.prod.yml up -d --build --wait
 ```
 
 - Reiniciar a `api` encerra todas as salas (o estado é em memória). Publique em horário vazio.
 - Se só o front mudou, `docker compose -f docker-compose.prod.yml up -d --build web` troca só o Caddy: os sockets caem por um instante, reconectam e as salas continuam (tolerância de 60 s do anfitrião).
 - `index.html` vai com `Cache-Control: no-cache` e `/assets/*` com `immutable`, então quem abrir a página depois do deploy recebe a versão nova. Mantenha os eventos de `@app/shared` compatíveis entre versões vizinhas: uma aba aberta antes do deploy continua com o front antigo até recarregar.
 
-Voltar para a versão anterior (as imagens ficam guardadas com a tag da versão, não precisa reconstruir):
+Voltar para uma versão anterior que ainda tem imagem (veja as tags com `docker image ls transmicaodetela-api`; o deploy automático guarda as 3 mais recentes), sem reconstruir:
 
 ```bash
-git checkout vX.Y.W
+APP_VERSION=X.Y.W docker compose -f docker-compose.prod.yml up -d --no-build
 ```
-
-Troque `APP_VERSION` para `X.Y.W` e rode `docker compose -f docker-compose.prod.yml up -d`, sem `--build`.
 
 Manutenção mensal: `pnpm audit`, `pnpm outdated`, reconstruir as imagens (`up -d --build`) para receber correções do Node, do Caddy e do Alpine, e conferir se há versão nova do coturn. Guarde uma cópia do `.env` num lugar seguro: é o único estado que não se recria (os certificados ficam no volume `caddy_data` e o Caddy os emite de novo se sumirem).
 
