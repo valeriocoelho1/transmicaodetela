@@ -10,6 +10,7 @@ Versões seguem [SemVer](https://semver.org/lang/pt-BR/). Cada versão é uma ta
 - Salas com até 10 espectadores por padrão (`MAX_VIEWERS_PER_ROOM`), no lugar de 5.
 - Landing page nova em pixel art, com "Como funciona", perguntas frequentes e "Quer contribuir?".
 - Sala do anfitrião, espectador e 404 no mesmo visual, com lugares ocupados.
+- Na página do anfitrião, a coluna ao lado mostra primeiro os espectadores, depois o link da sala e, por último, os avisos.
 - Borda da tela fina e quadro do anfitrião e dos espectadores em vidro translúcido com desfoque, sobre um brilho suave no fundo da sala; a coluna lateral rola sem barra visível. Botões embaixo da tela com cantos arredondados.
 - Fontes Tiny5 e Rubik servidas pelo próprio site.
 - Nome na sala: cada pessoa começa com um nome aleatório, que pode trocar no topo da página, com um avatar da inicial.
@@ -31,6 +32,7 @@ Versões seguem [SemVer](https://semver.org/lang/pt-BR/). Cada versão é uma ta
 
 ### Transmissão
 
+- Corrigido: quando a sessão do anfitrião reiniciava (outra sala ou uma atualização do código em desenvolvimento), a prévia ficava preta, "Parar transmissão" não fazia nada e os espectadores ficavam esperando. Agora a página volta para "Compartilhar novamente".
 - Captura limitada a 1920×1080: telas Retina e 4K deixam de derrubar o FPS e de pesar na CPU do anfitrião.
 - VP9 preferido no vídeo (melhor para texto e telas), com os outros codecs como reserva.
 - O anfitrião recria sozinho a conexão de um espectador que falha ou fica desconectado, até 3 vezes seguidas.
