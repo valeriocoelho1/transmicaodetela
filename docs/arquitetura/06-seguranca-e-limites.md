@@ -9,7 +9,8 @@ O MVP não tem contas nem senha de sala: **quem tem o link, entra**. A seguranç
 | Adivinhar o `roomId` | 12 caracteres `base64url` de `randomBytes(9)` (72 bits). Não existe rota que liste salas. Sala inexistente e sala encerrada respondem igual (`ROOM_NOT_FOUND`) |
 | Roubo do `hostToken` | Fica só no `localStorage` do anfitrião, nunca na URL nem em log. A API guarda apenas o `sha256`. Comparação com `timingSafeEqual`. Tudo sobre HTTPS em produção |
 | Espectador se passando por anfitrião | Papel gravado em `socket.data` após o `join`. Cada evento confere o papel. O `viewerId` do remetente vem do servidor, nunca do cliente |
-| Criação em massa de salas | `POST /api/rooms` com limite de 10 por minuto por IP. `MAX_ROOMS` global. Salas expiram (nunca usada: 15 min; sem anfitrião: 60 s; idade máxima: 12 h) |
+| Criação em massa de salas | `POST /api/rooms` com limite de 10 por minuto por IP (`ROOM_CREATE_LIMIT_PER_MINUTE`). `MAX_ROOMS` global. Salas expiram (nunca usada: 15 min; sem anfitrião: 60 s; idade máxima: 12 h) |
+| Enxurrada de reações na tela dos outros | Só as cinco reações de `REACTIONS`, nunca texto. No máximo 5 por segundo por espectador (o resto é descartado) e, na tela, no máximo 30 ao mesmo tempo |
 | Payload gigante ou malformado | `maxHttpBufferSize` de 64 KB, schemas zod com tamanhos máximos, limite de eventos por socket |
 | Sequestro de WebSocket entre sites | Verificação de `Origin` em `allowRequest` contra `ALLOWED_ORIGINS` |
 | Muitos sockets de um só lugar (ocupar as vagas de uma sala, esgotar a API) | No máximo `MAX_SOCKETS_PER_IP` sockets simultâneos por endereço do cliente, contado pelo `X-Forwarded-For` que o Caddy acrescenta |
@@ -33,13 +34,14 @@ Em WebRTC direto, as duas pontas trocam candidatos ICE, que contêm endereços I
 | --- | --- | --- |
 | Espectadores por sala | 10 | `MAX_VIEWERS_PER_ROOM` |
 | Salas simultâneas | 50 | `MAX_ROOMS` |
-| Criação de sala | 10 por minuto por IP | `ThrottlerModule` |
+| Criação de sala | 10 por minuto por IP | `ROOM_CREATE_LIMIT_PER_MINUTE` (`ThrottlerModule`) |
 | Sala sem anfitrião | 60 s de tolerância | `ROOM_HOST_GRACE_MS` |
 | Sala nunca usada | 15 min | `ROOM_UNUSED_TTL_MS` |
 | Idade máxima da sala | 12 h | `ROOM_MAX_AGE_MS` |
 | Tamanho de mensagem do socket | 64 KB | `maxHttpBufferSize` |
 | Eventos por socket | 300 a cada 10 s | `SOCKET_RATE_LIMIT_*` |
 | Sockets por endereço | 20 simultâneos | `MAX_SOCKETS_PER_IP` |
+| Reações por espectador | 5 por segundo | `REACTIONS_PER_WINDOW` |
 | Banda por sessão TURN | ~3 Mbps em cada sentido | `--max-bps` do coturn |
 | Bitrate de vídeo por espectador | 2 Mbps | `VIDEO_MAX_BITRATE_BPS` |
 | Credencial TURN | 12 h | `TURN_CREDENTIAL_TTL_SECONDS` |

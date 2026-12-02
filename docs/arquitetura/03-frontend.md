@@ -8,9 +8,9 @@ React + Vite + TypeScript. CSS simples, sem biblioteca de componentes. Toda a m�
 | --- | --- |
 | `/` | Início: explica em uma frase e tem o botão "Criar sala" |
 | `/host/:roomId` | Anfitrião: link, compartilhar tela, lista de espectadores com nomes, encerrar |
-| `/r/:roomId` | Espectador: vídeo (com tela cheia) ou estado de espera, o nome do anfitrião e a lista de espectadores, com o próprio nome marcado como "você" |
+| `/r/:roomId` | Espectador: vídeo (com tela cheia) e os botões de reação, ou estado de espera; ao lado, o anfitrião (foto e nome) e a lista de espectadores, com o próprio nome marcado como "você" |
 
-Nas duas telas da sala, a barra do topo mostra o status (Ao vivo, reconectando), no espectador o título "Transmissão de {anfitrião}", e o nome da pessoa com um avatar da inicial. A página do anfitrião não mostra título visível ("Sua sala" fica só para leitores de tela), para sobrar altura para o vídeo. O perfil é o nome e, se a pessoa quiser, uma foto animada. O nome começa aleatório (animal + adjetivo) e a foto começa como a inicial do nome numa bolinha colorida; pelo lápis dá para trocar por um dos quatro GIFs (Apontando, Gatinho, Dancinha, Linguinha) ou voltar para "Inicial". Os dois ficam no `localStorage` (`display-name` e `profile-picture`, ausente quando é a inicial) e mudam pelo lápis, num editor que abre embaixo do perfil; a mudança vai para a sala por `user:profile`. As fotos são vídeos curtos em `src/assets/avatars/` (H.264 de 192 px, sem som, em loop, como um GIF bem mais leve), com uma imagem parada para quem pede menos movimento. Passar o mouse sobre uma pessoa da lista, sobre o próprio perfil ou, no espectador, sobre o nome do anfitrião (ou focar com o teclado ou com um toque) abre um mini perfil com a foto grande, o nome inteiro e o papel na sala.
+Nas duas telas da sala, a barra do topo mostra o status (Ao vivo, reconectando) e o nome da pessoa com um avatar da inicial. Nenhuma das duas mostra título visível ("Sua sala" e "Transmissão de {anfitrião}" ficam só para leitores de tela), para sobrar altura para o vídeo. No espectador, o anfitrião aparece no mesmo quadro dos espectadores, acima deles, com a foto, o nome e o título "Anfitrião" (e "reconectando…" quando ele cai). O perfil é o nome e, se a pessoa quiser, uma foto animada. O nome começa aleatório (animal + adjetivo) e a foto começa como a inicial do nome numa bolinha colorida; pelo lápis dá para trocar por um dos quatro GIFs (Apontando, Gatinho, Dancinha, Linguinha) ou voltar para "Inicial". Os dois ficam no `localStorage` (`display-name` e `profile-picture`, ausente quando é a inicial) e mudam pelo lápis, num editor que abre embaixo do perfil; a mudança vai para a sala por `user:profile`. As fotos são vídeos curtos em `src/assets/avatars/` (H.264 de 192 px, sem som, em loop, como um GIF bem mais leve), com uma imagem parada para quem pede menos movimento. Passar o mouse sobre uma pessoa da lista, sobre o próprio perfil ou, no espectador, sobre o anfitrião no quadro ao lado (ou focar com o teclado ou com um toque) abre um mini perfil com a foto grande, o nome inteiro e o papel na sala.
 
 Tela cheia: com `requestFullscreen` na moldura do vídeo e, em celular, `screen.orientation.lock` para deitado ou em pé conforme o formato do vídeo recebido. No iPhone, que não tem tela cheia de elemento, usa o player nativo (`webkitEnterFullscreen`).
 | `*` | Página não encontrada |
@@ -160,6 +160,7 @@ Expõe: `state`, `viewerCount`, `maxViewers`, `previewStream`, `error`, `startSh
 - `startSharing()`: captura a tela, `broadcaster.start(stream)`, `host:live { live: true }`.
 - `stopSharing()` e o evento `ended` da track: param as tracks, `broadcaster.stop()`, `host:live { live: false }`, volta para `ready`.
 - `endRoom()`: `host:end`, limpa o token do `localStorage`, estado `ended`.
+- Reações: `room:reaction` entra em `reactions`, que a prévia mostra subindo.
 - Eventos: `viewer:joined` chama `addViewer`; `viewer:left` chama `removeViewer`; `signal:answer` e `signal:ice` vão para o broadcaster.
 
 ### `useViewerSession(roomId)`
@@ -175,7 +176,9 @@ Expõe: `state`, `viewerCount`, `maxViewers`, `previewStream`, `error`, `startSh
 | `failed` | Conexão WebRTC falhou |
 | `ended` | `room:ended` (guarda o motivo) |
 
-Expõe: `state`, `stream`, `hasAudio`, `endedReason`, `retry()`.
+Expõe: `state`, `stream`, `hasAudio`, `endedReason`, `reactions`, `sendReaction(reaction)`, `retry()`.
+
+- `sendReaction(reaction)`: manda `reaction:send` e mostra a reação na hora na própria tela; `room:reaction` mostra as dos outros.
 
 - `room:status { live: false }` leva para `waiting` e fecha o receiver.
 - `retry()`: desconecta e conecta o socket de novo (novo `viewer:join`).
@@ -186,6 +189,8 @@ Expõe: `state`, `stream`, `hasAudio`, `endedReason`, `retry()`.
 - Prévia local do anfitrião: `<video muted>` pequeno, só como confirmação visual.
 - `CopyButton`: `navigator.clipboard.writeText` com tratamento de falha (seleciona o texto do campo como alternativa). Texto "Copiar link" e depois "Link copiado".
 - `StatusPill`: rótulo curto com cor semântica e texto (não depender só de cor).
+- `ReactionBar`: embaixo do vídeo do espectador, cinco botões redondos (❤️ 😂 😮 👏 🔥, lidos como "Reagir com coração" etc.). Ignora cliques a menos de 250 ms do anterior (`REACTION_SEND_INTERVAL_MS`), para ficar abaixo do limite da API.
+- `ReactionLayer`: camada sobre o vídeo (também na tela cheia e na prévia do anfitrião), abaixo dos controles e sem receber cliques. Cada reação nasce no canto inferior direito, sobe balançando para um lado sorteado e some em 2,8 s, como nas lives de rede social; ao fim da animação sai da lista. No máximo 30 na tela (`MAX_FLOATING_REACTIONS`). Com `prefers-reduced-motion`, só aparece e some, sem subir.
 
 ## Textos da interface (pt-BR)
 
@@ -202,7 +207,8 @@ Expõe: `state`, `stream`, `hasAudio`, `endedReason`, `retry()`.
 | Anfitrião, limite | Até {maxViewers} espectadores ao mesmo tempo. |
 | Anfitrião, contador | N/{maxViewers}, lido como 0 espectadores / 1 espectador / N espectadores |
 | Anfitrião, lista vazia | Ninguém assistindo ainda. Envie o link da sala. |
-| Espectador, subtítulo | de {nome do anfitrião} |
+| Espectador, quadro ao lado | Anfitrião · {foto} {nome do anfitrião} · Espectadores |
+| Espectador, reações | Reagir com coração · risada · uau · aplausos · fogo |
 | Anfitrião, botões | Compartilhar tela · Parar transmissão · Compartilhar novamente · Encerrar sala |
 | Anfitrião, sem acesso | Você não tem acesso de anfitrião a esta sala. |
 | Anfitrião, outra aba | Esta sala foi aberta em outra aba. |

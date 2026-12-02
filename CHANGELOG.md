@@ -25,6 +25,9 @@ Versões seguem [SemVer](https://semver.org/lang/pt-BR/). Cada versão é uma ta
 - O vídeo não cai mais quando só a conexão com o servidor cai: o espectador retoma a mesma vaga com uma chave de retomada (guardada por 20 segundos, `VIEWER_GRACE_MS`), e os espectadores seguem assistindo enquanto o anfitrião reconecta.
 - Troca de rede (Wi-Fi para 4G, por exemplo) se resolve com um ICE restart na mesma conexão; só se isso não funcionar a conexão é refeita.
 
+- Reações: quem assiste toca num dos cinco botões embaixo do vídeo (❤️ 😂 😮 👏 🔥) e a reação sobe pela tela, balançando, para o anfitrião e todos os espectadores, e some em poucos segundos.
+- No espectador, o anfitrião sai da barra do topo ("Transmissão de …") e aparece no quadro dos espectadores, com a foto e o nome, sob o título "Anfitrião".
+
 ### Transmissão
 
 - Captura limitada a 1920×1080: telas Retina e 4K deixam de derrubar o FPS e de pesar na CPU do anfitrião.
@@ -41,6 +44,8 @@ Versões seguem [SemVer](https://semver.org/lang/pt-BR/). Cada versão é uma ta
 - `Content-Security-Policy` e `Strict-Transport-Security` no Caddy.
 - Cache: `index.html` sem cache, `/assets/*` imutável.
 - Limite de sockets simultâneos por endereço (`MAX_SOCKETS_PER_IP`, padrão 20).
+- Reações limitadas a 5 por segundo por espectador; o excesso é descartado.
+- Limite de criação de salas configurável (`ROOM_CREATE_LIMIT_PER_MINUTE`, padrão 10 por minuto por IP).
 - coturn sem relay TCP, com banda limitada por sessão e faixas IPv6 privadas negadas.
 - `multer` forçado para 2.5.0 ou mais (GHSA-q7qp-rjg7-q26m).
 - Imagens Docker com a tag `APP_VERSION`, para rollback sem rebuild.

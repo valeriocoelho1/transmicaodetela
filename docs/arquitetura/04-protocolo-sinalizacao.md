@@ -17,6 +17,7 @@ Contrato entre navegadores e API pelo Socket.IO. A fonte de verdade em código �
 | `host:end` | anfitrião | nenhum | nenhuma |
 | `viewer:join` | espectador | `{ roomId, name?, avatar?, resume?: { viewerId, token, needsOffer } }` | `{ ok: true, viewerId, resumeToken, resumed, iceServers, live, host: { name, avatar, online }, selfId, viewers: { id, name, avatar }[], maxViewers } ` ou `{ ok: false, error }` |
 | `user:profile` | ambos | `{ name, avatar }` | nenhuma |
+| `reaction:send` | espectador | `{ reaction }`, com `reaction` igual a `heart`, `laugh`, `wow`, `clap` ou `fire` | nenhuma |
 | `signal:offer` | anfitrião | `{ viewerId, sdp }` | nenhuma |
 | `signal:answer` | espectador | `{ sdp }` | nenhuma |
 | `signal:ice` | ambos | anfitrião: `{ viewerId, candidate }`. Espectador: `{ candidate }` | nenhuma |
@@ -36,6 +37,7 @@ Contrato entre navegadores e API pelo Socket.IO. A fonte de verdade em código �
 | `room:status` | espectadores | `{ live: boolean }` | Anfitrião começou ou parou de transmitir, ou ficou offline |
 | `room:host` | espectadores | `{ name, avatar, online }` | Anfitrião entrou, caiu, saiu ou mudou o perfil |
 | `room:viewers` | espectadores | `{ viewers: { id, name, avatar }[] }` | Um espectador entrou, saiu ou mudou o perfil (quem acabou de entrar recebe a lista no `ack`) |
+| `room:reaction` | anfitrião e espectadores | `{ reaction }` | Um espectador reagiu. Quem reagiu não recebe de volta (já mostrou a própria reação) |
 | `signal:offer` | espectador | `{ sdp }` | Repassa a oferta do anfitrião |
 | `signal:ice` | espectador | `{ candidate }` | Repassa candidato do anfitrião |
 | `room:ended` | espectadores | `{ reason }`, com `reason` igual a `HOST_ENDED`, `HOST_TIMEOUT` ou `EXPIRED` | A sala foi encerrada. O servidor desconecta os espectadores em seguida |
@@ -91,6 +93,7 @@ Também exporte em `@app/shared`: o tipo `Ack<T>` (`{ ok: true } & T | { ok: fal
 11. **Retomada.** O `ack` do `viewer:join` traz um `resumeToken` aleatório (32 bytes), guardado no servidor só como `sha256`. Ao reconectar, o espectador manda `resume { viewerId, token, needsOffer }`. Com o token certo, recebe a mesma vaga (mesmo com a sala cheia), um token novo e `resumed: true`; um socket antigo do mesmo espectador é desconectado. Se `needsOffer` for `true` (o vídeo dele caiu), o anfitrião recebe `viewer:joined` de novo e manda outra oferta. Token errado ou vaga expirada viram um `join` comum. O token nunca vai para log nem para a URL.
 12. **Perfis.** `name` é opcional no `join` (padrão `Anfitrião` ou `Espectador`), passa por `trim`, tem de 1 a 32 caracteres e não aceita caracteres de controle. `avatar` é a foto animada do perfil e é opcional: `null` (o padrão) deixa a inicial do nome, e o resto só aceita um dos quatro presets de `PROFILE_AVATARS` (`pointing`, `kitten`, `dancing`, `tongue`). `user:profile` do anfitrião vai para os espectadores como `room:host`; o do espectador vai para o anfitrião como `viewer:updated` e para os outros espectadores em `room:viewers`. Nomes não aparecem nos logs. Os espectadores se veem pelo `id` público (`selfId` é o seu), gerado à parte e inútil para sinalização; o `viewerId` só vai para o anfitrião.
 13. **Limite de taxa.** Mais de `SOCKET_RATE_LIMIT_EVENTS` eventos em `SOCKET_RATE_LIMIT_WINDOW_MS` desconecta o socket.
+14. **Reações.** Só um espectador que já entrou pode mandar `reaction:send`; do anfitrião, o evento é ignorado. A reação é uma das cinco de `REACTIONS` (o cliente decide o emoji) e nunca é texto livre. Cada espectador tem até 5 reações por segundo (`REACTIONS_PER_WINDOW` em `REACTION_WINDOW_MS`); o excesso é descartado em silêncio, sem desconectar. A reação vai como `room:reaction` para o anfitrião e para os outros espectadores, sem dizer quem reagiu, e não é guardada.
 
 ## Regras do cliente
 

@@ -38,6 +38,7 @@ Validadas por zod no start. Todas têm padrão, exceto as marcadas como obrigat�
 | `SOCKET_RATE_LIMIT_EVENTS` | `300` | Eventos permitidos por socket na janela |
 | `SOCKET_RATE_LIMIT_WINDOW_MS` | `10000` | Janela do limite acima |
 | `MAX_SOCKETS_PER_IP` | `20` | Sockets simultâneos por endereço do cliente |
+| `ROOM_CREATE_LIMIT_PER_MINUTE` | `10` | Salas criadas por minuto por endereço do cliente |
 
 ## Modelo de dados (em memória)
 
@@ -77,7 +78,7 @@ interface Room {
 | Método e rota | Resposta | Observações |
 | --- | --- | --- |
 | `GET /api/health` | `200 { "status": "ok" }` | Usado pelo healthcheck do Docker |
-| `POST /api/rooms` | `201 { "roomId", "hostToken" }` | Throttle: 10 por minuto por IP. `503 { "error": "SERVER_BUSY" }` se `MAX_ROOMS` foi atingido |
+| `POST /api/rooms` | `201 { "roomId", "hostToken" }` | Throttle: `ROOM_CREATE_LIMIT_PER_MINUTE` (padrão 10) por minuto por IP. `503 { "error": "SERVER_BUSY" }` se `MAX_ROOMS` foi atingido |
 | `GET /api/rooms/:roomId` | `200 { "roomId", "live", "viewerCount", "maxViewers" }` ou `404 { "error": "ROOM_NOT_FOUND" }` | Não expõe o token nem dados de espectadores |
 
 Os formatos de resposta vivem em `@app/shared` como schemas zod.

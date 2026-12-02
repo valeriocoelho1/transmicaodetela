@@ -75,7 +75,7 @@ pnpm dev
   pnpm --filter @app/e2e exec playwright install chromium
   ```
 
-  Depois rode `pnpm test:e2e`. A suíte sobe a própria API (porta 3100, até 2 espectadores por sala, tolerância do anfitrião de 3 s) e o site (porta 5273) e simula a captura de tela com um `canvas`. Leva cerca de 1 minuto e cria 9 salas, abaixo do limite de 10 criações por minuto por IP.
+  Depois rode `pnpm test:e2e`. A suíte sobe a própria API (porta 3100, até 2 espectadores por sala, tolerância do anfitrião de 3 s) e o site (porta 5273) e simula a captura de tela com um `canvas`. Leva cerca de 1 minuto e cria mais salas do que uma pessoa criaria, por isso sobe o limite de criação para 100 por minuto (`ROOM_CREATE_LIMIT_PER_MINUTE`).
 
 - **E2E contra uma stack já no ar:** `E2E_BASE_URL=https://SEU_DOMINIO pnpm test:e2e`. Não sobe servidores e aceita certificado não confiável (útil com `DOMAIN=localhost`). O cenário de sala cheia supõe `MAX_VIEWERS_PER_ROOM=2` na stack, e os de tolerância do anfitrião ficam mais lentos com o padrão de 60 s.
 
@@ -83,25 +83,26 @@ pnpm dev
 
 Todas têm padrão, exceto as marcadas. A configuração é validada na partida; valor inválido impede a API de subir, com mensagem clara.
 
-| Variável                      | Padrão                         | Descrição                                                                               |
-| ----------------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
-| `NODE_ENV`                    | `development`                  | `development`, `test` ou `production`                                                   |
-| `PORT`                        | `3000`                         | Porta HTTP                                                                              |
-| `ALLOWED_ORIGINS`             | `http://localhost:5173`        | Origens permitidas (CORS e Socket.IO), separadas por vírgula. Obrigatória em produção   |
-| `TRUST_PROXY`                 | `0`                            | Número de proxies confiáveis à frente da API (1 atrás do Caddy)                         |
-| `MAX_VIEWERS_PER_ROOM`        | `10`                           | Espectadores simultâneos por sala                                                       |
-| `MAX_ROOMS`                   | `50`                           | Salas simultâneas no servidor                                                           |
-| `ROOM_HOST_GRACE_MS`          | `60000`                        | Tempo para o anfitrião voltar antes de a sala ser encerrada                             |
-| `ROOM_UNUSED_TTL_MS`          | `900000`                       | Sala em que o anfitrião nunca entrou é apagada após esse tempo                          |
-| `ROOM_MAX_AGE_MS`             | `43200000`                     | Vida máxima de uma sala (12 h)                                                          |
-| `SWEEP_INTERVAL_MS`           | `30000`                        | Intervalo da varredura de salas expiradas                                               |
-| `STUN_URLS`                   | `stun:stun.l.google.com:19302` | Lista separada por vírgula                                                              |
-| `TURN_URLS`                   | vazio                          | Lista separada por vírgula. Se definida, `TURN_SECRET` é obrigatório                    |
-| `TURN_SECRET`                 | vazio                          | Segredo compartilhado com o coturn. Obrigatório em produção                             |
-| `TURN_CREDENTIAL_TTL_SECONDS` | `43200`                        | Validade das credenciais TURN (12 h)                                                    |
-| `SOCKET_RATE_LIMIT_EVENTS`    | `300`                          | Eventos permitidos por socket na janela                                                 |
-| `SOCKET_RATE_LIMIT_WINDOW_MS` | `10000`                        | Janela do limite acima                                                                  |
-| `MAX_SOCKETS_PER_IP`          | `20`                           | Sockets simultâneos por endereço do cliente (atrás do proxy, lido do `X-Forwarded-For`) |
+| Variável                       | Padrão                         | Descrição                                                                               |
+| ------------------------------ | ------------------------------ | --------------------------------------------------------------------------------------- |
+| `NODE_ENV`                     | `development`                  | `development`, `test` ou `production`                                                   |
+| `PORT`                         | `3000`                         | Porta HTTP                                                                              |
+| `ALLOWED_ORIGINS`              | `http://localhost:5173`        | Origens permitidas (CORS e Socket.IO), separadas por vírgula. Obrigatória em produção   |
+| `TRUST_PROXY`                  | `0`                            | Número de proxies confiáveis à frente da API (1 atrás do Caddy)                         |
+| `MAX_VIEWERS_PER_ROOM`         | `10`                           | Espectadores simultâneos por sala                                                       |
+| `MAX_ROOMS`                    | `50`                           | Salas simultâneas no servidor                                                           |
+| `ROOM_HOST_GRACE_MS`           | `60000`                        | Tempo para o anfitrião voltar antes de a sala ser encerrada                             |
+| `ROOM_UNUSED_TTL_MS`           | `900000`                       | Sala em que o anfitrião nunca entrou é apagada após esse tempo                          |
+| `ROOM_MAX_AGE_MS`              | `43200000`                     | Vida máxima de uma sala (12 h)                                                          |
+| `SWEEP_INTERVAL_MS`            | `30000`                        | Intervalo da varredura de salas expiradas                                               |
+| `STUN_URLS`                    | `stun:stun.l.google.com:19302` | Lista separada por vírgula                                                              |
+| `TURN_URLS`                    | vazio                          | Lista separada por vírgula. Se definida, `TURN_SECRET` é obrigatório                    |
+| `TURN_SECRET`                  | vazio                          | Segredo compartilhado com o coturn. Obrigatório em produção                             |
+| `TURN_CREDENTIAL_TTL_SECONDS`  | `43200`                        | Validade das credenciais TURN (12 h)                                                    |
+| `SOCKET_RATE_LIMIT_EVENTS`     | `300`                          | Eventos permitidos por socket na janela                                                 |
+| `SOCKET_RATE_LIMIT_WINDOW_MS`  | `10000`                        | Janela do limite acima                                                                  |
+| `MAX_SOCKETS_PER_IP`           | `20`                           | Sockets simultâneos por endereço do cliente (atrás do proxy, lido do `X-Forwarded-For`) |
+| `ROOM_CREATE_LIMIT_PER_MINUTE` | `10`                           | Salas criadas por minuto por endereço do cliente                                        |
 
 Em produção, o `docker-compose.prod.yml` monta essas variáveis a partir do `.env` (veja `.env.example`): `DOMAIN`, `TURN_SECRET`, `PUBLIC_IP`, `PRIVATE_IP` e, opcionalmente, `MAX_VIEWERS_PER_ROOM`. A tag das imagens (`APP_VERSION`) é passada no comando, não no `.env`.
 
