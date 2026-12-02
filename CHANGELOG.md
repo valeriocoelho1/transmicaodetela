@@ -9,7 +9,8 @@ Versões seguem [SemVer](https://semver.org/lang/pt-BR/). Cada versão é uma ta
 - O site passa a se chamar Transmitir tela (domínio `transmitirtela.com.br`).
 - Salas com até 10 espectadores por padrão (`MAX_VIEWERS_PER_ROOM`), no lugar de 5.
 - Landing page nova em pixel art, com "Como funciona", perguntas frequentes e "Quer contribuir?".
-- Sala do anfitrião, espectador e 404 no mesmo visual, com moldura de TV e lugares ocupados.
+- Sala do anfitrião, espectador e 404 no mesmo visual, com lugares ocupados.
+- Borda da tela fina e quadro do anfitrião e dos espectadores em vidro translúcido com desfoque, sobre um brilho suave no fundo da sala; a coluna lateral rola sem barra visível.
 - Fontes Tiny5 e Rubik servidas pelo próprio site.
 - Nome na sala: cada pessoa começa com um nome aleatório, que pode trocar no topo da página, com um avatar da inicial.
 - Lista de espectadores com os nomes no lugar dos lugares ocupados; o espectador vê o nome do anfitrião.
@@ -25,7 +26,7 @@ Versões seguem [SemVer](https://semver.org/lang/pt-BR/). Cada versão é uma ta
 - O vídeo não cai mais quando só a conexão com o servidor cai: o espectador retoma a mesma vaga com uma chave de retomada (guardada por 20 segundos, `VIEWER_GRACE_MS`), e os espectadores seguem assistindo enquanto o anfitrião reconecta.
 - Troca de rede (Wi-Fi para 4G, por exemplo) se resolve com um ICE restart na mesma conexão; só se isso não funcionar a conexão é refeita.
 
-- Reações: quem assiste toca num dos cinco botões embaixo do vídeo (❤️ 😂 😮 👏 🔥) e a reação sobe pela tela, balançando, para o anfitrião e todos os espectadores, e some em poucos segundos.
+- Reações: quem assiste abre os emojis num botão pequeno embaixo do vídeo, toca num dos cinco (❤️ 😂 😮 👏 🔥) e a reação sobe pela tela, balançando, para o anfitrião e todos os espectadores, e some em poucos segundos.
 - No espectador, o anfitrião sai da barra do topo ("Transmissão de …") e aparece no quadro dos espectadores, com a foto e o nome, sob o título "Anfitrião".
 
 ### Transmissão

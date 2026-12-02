@@ -189,7 +189,8 @@ Expõe: `state`, `stream`, `hasAudio`, `endedReason`, `reactions`, `sendReaction
 - Prévia local do anfitrião: `<video muted>` pequeno, só como confirmação visual.
 - `CopyButton`: `navigator.clipboard.writeText` com tratamento de falha (seleciona o texto do campo como alternativa). Texto "Copiar link" e depois "Link copiado".
 - `StatusPill`: rótulo curto com cor semântica e texto (não depender só de cor).
-- `ReactionBar`: embaixo do vídeo do espectador, cinco botões redondos (❤️ 😂 😮 👏 🔥, lidos como "Reagir com coração" etc.). Ignora cliques a menos de 250 ms do anterior (`REACTION_SEND_INTERVAL_MS`), para ficar abaixo do limite da API.
+- `ReactionPicker`: embaixo do vídeo do espectador, à direita, um botão pequeno com um rostinho ("Abrir reações"). Ele abre uma pílula de vidro com os cinco emojis (❤️ 😂 😮 👏 🔥, lidos como "Reagir com coração" etc.), que fica aberta para mandar várias seguidas e fecha no X, com Esc ou com um clique fora. Ignora cliques a menos de 250 ms do anterior (`REACTION_SEND_INTERVAL_MS`), para ficar abaixo do limite da API.
+- Vidro (`.glass`): a borda da tela (fina, de 10 px) e o quadro do anfitrião e dos espectadores são superfícies translúcidas com desfoque (`backdrop-filter`), borda clara de 1 px e cantos arredondados, sobre um brilho colorido suave que se move devagar no fundo da sala. A lista de espectadores não tem altura própria: a coluna lateral rola por dentro, sem barra de rolagem visível.
 - `ReactionLayer`: camada sobre o vídeo (também na tela cheia e na prévia do anfitrião), abaixo dos controles e sem receber cliques. Cada reação nasce no canto inferior direito, sobe balançando para um lado sorteado e some em 2,8 s, como nas lives de rede social; ao fim da animação sai da lista. No máximo 30 na tela (`MAX_FLOATING_REACTIONS`). Com `prefers-reduced-motion`, só aparece e some, sem subir.
 
 ## Textos da interface (pt-BR)
