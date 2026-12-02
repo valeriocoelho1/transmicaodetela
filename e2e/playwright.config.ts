@@ -16,8 +16,12 @@ export default defineConfig({
     ? undefined
     : [
         {
+          // Builds without wiping packages/shared/dist and into its own folder instead of
+          // apps/api/dist, so a `pnpm dev` running at the same time keeps its API up.
           command:
-            'pnpm --filter @app/shared build && pnpm --filter @app/api build && node apps/api/dist/main.js',
+            'pnpm --filter @app/shared exec tsup src/index.ts --format esm,cjs --dts' +
+            ' && pnpm --filter @app/api exec tsc -p tsconfig.build.json --outDir node_modules/.e2e-dist' +
+            ' && node apps/api/node_modules/.e2e-dist/main.js',
           cwd: '..',
           url: `http://localhost:${LOCAL_API_PORT}/api/health`,
           env: {
