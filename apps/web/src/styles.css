@@ -227,22 +227,6 @@ input {
   display: none;
 }
 
-.room-bar__title {
-  min-width: 0;
-  overflow: hidden;
-  font-family: var(--font-body);
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.room-bar__host {
-  color: var(--soft);
-  font-weight: 500;
-}
-
 .room-bar__brand {
   display: inline-flex;
   flex: none;
@@ -480,13 +464,6 @@ button.profile .icon {
 .profile-card__role {
   color: var(--soft);
   font-size: 0.875rem;
-}
-
-.room-bar__host.profile-hover {
-  display: inline;
-  cursor: default;
-  text-decoration: underline dotted var(--line-strong);
-  text-underline-offset: 4px;
 }
 
 .page-title {
@@ -849,6 +826,64 @@ button.profile .icon {
   gap: var(--space-3) var(--space-4);
 }
 
+.stage__bar--center {
+  justify-content: center;
+}
+
+/* ---------- Reactions ---------- */
+
+.reaction-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.reaction-bar__btn {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease;
+}
+
+.reaction-bar__btn:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px) scale(1.08);
+}
+
+.reaction-bar__btn:active {
+  transform: scale(0.92);
+}
+
+/* Over the video and under its controls; never takes a click. */
+.reactions {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+
+.reactions__item {
+  position: absolute;
+  right: 10%;
+  bottom: 14%;
+  font-size: clamp(1.5rem, 7cqh, 3rem);
+  line-height: 1;
+  animation: reaction-rise 2.8s cubic-bezier(0.3, 0.6, 0.4, 1) forwards;
+  will-change: transform, opacity;
+}
+
 /* ---------- State message ---------- */
 
 .state {
@@ -1032,6 +1067,21 @@ button.profile .icon {
 
 .viewer-list__item--self {
   box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.viewers__host {
+  margin-bottom: var(--space-5);
+}
+
+.viewer-list__item--away {
+  opacity: 0.6;
+}
+
+.viewer-list__badge {
+  margin-left: auto;
+  color: var(--warning);
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .viewer-list__self {
@@ -1822,6 +1872,42 @@ button.profile .icon {
   }
 }
 
+@keyframes reaction-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  10% {
+    opacity: 1;
+    transform: translate(calc(var(--drift) * 3cqw), -6cqh) scale(1.2);
+  }
+  20% {
+    transform: translate(calc(var(--drift) * 6cqw), -14cqh) scale(1);
+  }
+  50% {
+    transform: translate(calc(var(--drift) * 1cqw), -36cqh) scale(1);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(calc(var(--drift) * 9cqw), -54cqh) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--drift) * 6cqw), -70cqh) scale(0.85);
+  }
+}
+
+@keyframes reaction-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+}
+
 @keyframes viewer-in {
   from {
     opacity: 0;
@@ -1908,5 +1994,10 @@ button.profile .icon {
 
   .selection__cursor {
     display: none;
+  }
+
+  /* Reactions still show and leave on their own, without moving. */
+  .reactions__item {
+    animation: reaction-fade 2s ease forwards !important;
   }
 }

@@ -6,6 +6,7 @@ import { Card } from '../components/Card';
 import { Icon } from '../components/Icon';
 import { Layout } from '../components/Layout';
 import { LinkField } from '../components/LinkField';
+import { ReactionLayer } from '../components/ReactionLayer';
 import { RoomBar } from '../components/RoomBar';
 import { StateMessage } from '../components/StateMessage';
 import { StatusPill } from '../components/StatusPill';
@@ -99,6 +100,7 @@ export function HostPage() {
                     <p>A prévia da sua tela aparece aqui.</p>
                   </div>
                 )}
+                <ReactionLayer reactions={session.reactions} onDone={session.dismissReaction} />
               </div>
               <div className="tv__knobs" aria-hidden="true">
                 <span />

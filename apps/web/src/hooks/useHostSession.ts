@@ -6,6 +6,7 @@ import { clearHostToken, getHostToken } from '../lib/host-token';
 import { createSignalingSocket, type SignalingSocket } from '../lib/signaling';
 import { HostBroadcaster } from '../lib/webrtc/host-broadcaster';
 import type { Profile } from './useProfile';
+import { useReactionFeed } from './useReactionFeed';
 
 export type HostState =
   | 'connecting'
@@ -34,6 +35,7 @@ export function useHostSession(roomId: string, profile: Profile) {
   const [hasShared, setHasShared] = useState(false);
   const [captureSlow, setCaptureSlow] = useState(false);
   const [endedReason, setEndedReason] = useState<HostEndedReason | null>(null);
+  const { reactions, add: addReaction, dismiss: dismissReaction } = useReactionFeed();
 
   const stateRef = useRef<HostState>('connecting');
   const sessionRef = useRef<Session | null>(null);
@@ -93,6 +95,7 @@ export function useHostSession(roomId: string, profile: Profile) {
       broadcaster.removeViewer(viewerId);
       setViewers((list) => list.filter((v) => v.viewerId !== viewerId));
     });
+    socket.on('room:reaction', ({ reaction }) => addReaction(reaction));
     socket.on('signal:answer', ({ viewerId, sdp }) => void broadcaster.handleAnswer(viewerId, sdp));
     socket.on('signal:ice', (payload) => {
       if ('viewerId' in payload) void broadcaster.handleIce(payload.viewerId, payload.candidate);
@@ -164,7 +167,7 @@ export function useHostSession(roomId: string, profile: Profile) {
       streamRef.current = null;
       stream?.getTracks().forEach((track) => track.stop());
     };
-  }, [roomId, finish, setState]);
+  }, [roomId, finish, setState, addReaction]);
 
   useEffect(() => {
     const current = profileRef.current;
@@ -248,6 +251,8 @@ export function useHostSession(roomId: string, profile: Profile) {
     hasShared,
     captureSlow,
     endedReason,
+    reactions,
+    dismissReaction,
     startSharing,
     cancelStarting,
     stopSharing,

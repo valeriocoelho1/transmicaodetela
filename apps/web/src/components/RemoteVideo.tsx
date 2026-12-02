@@ -1,9 +1,13 @@
-import { type PointerEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { type PointerEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 
 interface RemoteVideoProps {
   stream: MediaStream;
   hasAudio: boolean;
+  // Drawn over the video, also in fullscreen.
+  overlay?: ReactNode;
+  // Drawn under the screen.
+  footer?: ReactNode;
 }
 
 // iPhone Safari has no element fullscreen; only the native video player can go fullscreen.
@@ -25,7 +29,7 @@ function lockToVideoOrientation(video: HTMLVideoElement): void {
   orientation.lock(target).catch(() => undefined);
 }
 
-export function RemoteVideo({ stream, hasAudio }: RemoteVideoProps) {
+export function RemoteVideo({ stream, hasAudio, overlay, footer }: RemoteVideoProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -138,6 +142,7 @@ export function RemoteVideo({ stream, hasAudio }: RemoteVideoProps) {
               onPointerDown={onVideoPointerDown}
               onDoubleClick={toggleFullscreen}
             />
+            {overlay}
             <div className="player__controls">
               {hasAudio ? (
                 <button
@@ -175,6 +180,7 @@ export function RemoteVideo({ stream, hasAudio }: RemoteVideoProps) {
           </div>
         </div>
       </div>
+      {footer}
     </div>
   );
 }

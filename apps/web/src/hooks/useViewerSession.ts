@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type EndReason,
   type PublicViewer,
+  type Reaction,
   ROOM_ID_REGEX,
   type RoomHost,
   type ViewerJoinAck,
@@ -10,6 +11,7 @@ import { SERVER_DROP_RETRY_MS } from '../config';
 import { createSignalingSocket, type SignalingSocket } from '../lib/signaling';
 import { ViewerReceiver } from '../lib/webrtc/viewer-receiver';
 import type { Profile } from './useProfile';
+import { useReactionFeed } from './useReactionFeed';
 
 export type ViewerState =
   | 'connecting'
@@ -38,6 +40,7 @@ export function useViewerSession(roomId: string, profile: Profile) {
   const [viewers, setViewers] = useState<PublicViewer[]>([]);
   const [selfId, setSelfId] = useState<string | null>(null);
   const [maxViewers, setMaxViewers] = useState<number | null>(null);
+  const { reactions, add: addReaction, dismiss: dismissReaction } = useReactionFeed();
   const stateRef = useRef<ViewerState>(state);
   const sessionRef = useRef<Session | null>(null);
   const profileRef = useRef(profile);
@@ -91,6 +94,7 @@ export function useViewerSession(roomId: string, profile: Profile) {
 
     socket.on('room:host', updateHost);
     socket.on('room:viewers', ({ viewers: next }) => setViewers(next));
+    socket.on('room:reaction', ({ reaction }) => addReaction(reaction));
     socket.on('room:status', ({ live }) => {
       if (isFinal() || live) return;
       receiver.close();
@@ -178,7 +182,7 @@ export function useViewerSession(roomId: string, profile: Profile) {
       receiver.close();
       sessionRef.current = null;
     };
-  }, [roomId, validRoomId, setState]);
+  }, [roomId, validRoomId, setState, addReaction]);
 
   useEffect(() => {
     const current = profileRef.current;
@@ -196,6 +200,15 @@ export function useViewerSession(roomId: string, profile: Profile) {
     session.socket.connect();
   }, [setState]);
 
+  const sendReaction = useCallback(
+    (reaction: Reaction) => {
+      if (!joinedRef.current) return;
+      sessionRef.current?.socket.emit('reaction:send', { reaction });
+      addReaction(reaction);
+    },
+    [addReaction],
+  );
+
   return {
     state,
     stream,
@@ -206,6 +219,9 @@ export function useViewerSession(roomId: string, profile: Profile) {
     viewers,
     selfId,
     maxViewers,
+    reactions,
+    dismissReaction,
+    sendReaction,
     retry,
   };
 }

@@ -1,4 +1,4 @@
-import type { PublicViewer } from '@app/shared';
+import type { PublicViewer, RoomHost } from '@app/shared';
 import { formatViewerCount } from '../lib/format';
 import { Avatar } from './Avatar';
 import { Card } from './Card';
@@ -11,11 +11,38 @@ interface ViewerListProps {
   selfId?: string | null;
   emptyText: string;
   hint?: string;
+  host?: RoomHost | null;
 }
 
-export function ViewerList({ viewers, maxViewers, selfId, emptyText, hint }: ViewerListProps) {
+export function ViewerList({
+  viewers,
+  maxViewers,
+  selfId,
+  emptyText,
+  hint,
+  host,
+}: ViewerListProps) {
   return (
     <Card className="viewers">
+      {host && (
+        <section className="viewers__host" aria-labelledby="viewers-host-title">
+          <h2 className="card__title" id="viewers-host-title">
+            Anfitrião
+          </h2>
+          <div
+            className={
+              host.online ? 'viewer-list__item' : 'viewer-list__item viewer-list__item--away'
+            }
+            data-testid="room-host"
+          >
+            <ProfileHover profile={host} role="Anfitrião" className="viewer-list__person" focusable>
+              <Avatar name={host.name} avatar={host.avatar} size={34} />
+              <span className="viewer-list__name">{host.name}</span>
+              {!host.online && <span className="viewer-list__badge">reconectando…</span>}
+            </ProfileHover>
+          </div>
+        </section>
+      )}
       <div className="viewers__head">
         <h2 className="card__title">Espectadores</h2>
         <span className="viewers__count" aria-label={formatViewerCount(viewers.length)}>

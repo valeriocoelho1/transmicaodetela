@@ -2,10 +2,11 @@ import { Link, useParams } from 'react-router';
 import { Button } from '../components/Button';
 import { Icon, type IconName } from '../components/Icon';
 import { Layout } from '../components/Layout';
+import { ReactionBar } from '../components/ReactionBar';
+import { ReactionLayer } from '../components/ReactionLayer';
 import { RemoteVideo } from '../components/RemoteVideo';
 import { RoomBar } from '../components/RoomBar';
 import { StateMessage } from '../components/StateMessage';
-import { ProfileHover } from '../components/ProfileHover';
 import { StatusPill } from '../components/StatusPill';
 import { ViewerList } from '../components/ViewerList';
 import { useProfile } from '../hooks/useProfile';
@@ -56,17 +57,6 @@ export function ViewerPage() {
   return (
     <Layout fill>
       <RoomBar profile={profile} role="Você" onProfileChange={setProfile}>
-        <h1 className="room-bar__title">
-          Transmissão
-          {host?.name && (
-            <>
-              {' de '}
-              <ProfileHover profile={host} role="Anfitrião" className="room-bar__host" focusable>
-                {host.name}
-              </ProfileHover>
-            </>
-          )}
-        </h1>
         {watching &&
           (session.signalingLost ? (
             <StatusPill tone="warning" label={SIGNALING_LOST_LABEL} />
@@ -76,9 +66,21 @@ export function ViewerPage() {
             <StatusPill tone="live" label="Ao vivo" />
           ))}
       </RoomBar>
+      <h1 className="sr-only">{host?.name ? `Transmissão de ${host.name}` : 'Transmissão'}</h1>
       <div className={showList ? 'room-grid room-grid--viewer' : 'room-grid room-grid--single'}>
         {watching ? (
-          <RemoteVideo stream={stream} hasAudio={session.hasAudio} />
+          <RemoteVideo
+            stream={stream}
+            hasAudio={session.hasAudio}
+            overlay={
+              <ReactionLayer reactions={session.reactions} onDone={session.dismissReaction} />
+            }
+            footer={
+              <div className="stage__bar stage__bar--center">
+                <ReactionBar onReact={session.sendReaction} />
+              </div>
+            }
+          />
         ) : (
           <div className="stage">
             <div className="stage__screen">
@@ -117,6 +119,7 @@ export function ViewerPage() {
               viewers={session.viewers}
               maxViewers={session.maxViewers}
               selfId={session.selfId}
+              host={host}
               emptyText="Ninguém na sala ainda."
             />
           </aside>
