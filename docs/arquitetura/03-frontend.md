@@ -56,21 +56,35 @@ apps/web/src/
 ```ts
 const stream = await navigator.mediaDevices.getDisplayMedia({
   video: { frameRate: { ideal: 30, max: 30 } },
-  audio: true,
+  audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
   selfBrowserSurface: 'exclude',
   surfaceSwitching: 'include',
-  systemAudio: 'include',
+  systemAudio: 'include', // tela inteira: oferece o som do computador
+  windowAudio: 'system', // uma janela (PowerPoint, Keynote): oferece o som do computador
 });
 const [videoTrack] = stream.getVideoTracks();
 videoTrack.contentHint = 'detail'; // tela com texto: prioriza nitidez
 videoTrack.addEventListener('ended', onShareEnded);
 ```
 
+Som:
+
+| Onde | O que o navegador oferece |
+| --- | --- |
+| Uma guia, no Chrome ou no Edge (qualquer sistema) | O som da guia |
+| Tela inteira ou janela, no Chrome ou no Edge do Windows | O som do sistema |
+| Tela inteira ou janela, no Chrome ou no Edge do Mac | O som do sistema, a partir do Chromium 141 e do macOS 14.2, com a permissão "Gravação de Tela e Áudio do Sistema" para o navegador. Em Chromium mais antigo no Mac, `systemAudio` e `windowAudio` vão como `exclude` |
+| Safari e Firefox | Nenhum som |
+
+- O áudio vai sem cancelamento de eco, supressão de ruído e controle de ganho, que são feitos para voz e distorcem música, e com `contentHint = 'music'`.
+- No Mac sem a permissão, a faixa de som pode chegar já encerrada ou encerrar logo depois. Ela é descartada e o anfitrião vê o aviso de som ausente.
+- Ao receber a resposta de cada espectador, o anfitrião acrescenta `stereo=1;maxaveragebitrate=96000` à linha `fmtp` do Opus (`lib/webrtc/opus.ts`). Sem isso, o WebRTC manda o som em mono e com bitrate de voz. Custa até cerca de 96 kbps a mais de upload por espectador.
+
 Regras:
 
 - Só chamar a partir de um clique do usuário (o navegador exige).
 - As opções além de `video` e `audio` são dicas e podem não existir em todo navegador. Se o TypeScript não conhecer alguma, faça um cast local, sem `any` espalhado.
-- O áudio pode vir ausente mesmo com `audio: true`. Depois da captura, se `stream.getAudioTracks().length === 0`, mostre ao anfitrião o aviso "O áudio não foi compartilhado. Para incluir áudio, compartilhe uma aba do navegador e marque a opção de áudio, quando o navegador oferecer."
+- O áudio pode vir ausente mesmo pedido: a pessoa pode não marcar a opção de som, ou o navegador não oferecer. Depois da captura, se não houver faixa de som (ou se ela encerrar sozinha), mostre ao anfitrião o aviso de som ausente (`NO_AUDIO_SHARED_MESSAGE`), que explica a opção de som da guia e do sistema e a permissão do Mac.
 - Se `navigator.mediaDevices?.getDisplayMedia` não existir, mostre a mensagem de navegador sem suporte e desabilite o botão.
 - Mapeamento de erros por `error.name`:
 

@@ -32,7 +32,9 @@ Versões seguem [SemVer](https://semver.org/lang/pt-BR/). Cada versão é uma ta
 - O anfitrião recria sozinho a conexão de um espectador que falha ou fica desconectado, até 3 vezes seguidas.
 - Se o navegador recusar o pedido de áudio, a tela é compartilhada só com vídeo em vez de falhar, e o aviso explica como incluir o som.
 - Enquanto a janela de compartilhamento não responde, dá para cancelar; depois de 8 segundos aparece a opção "Compartilhar sem som", que pede só o vídeo.
-- No Mac, o Chrome pede só o som da guia, sem o som do sistema: o pedido de som do sistema deixava o compartilhamento travado.
+- Som do sistema no Mac a partir do Chrome ou Edge 141 com macOS 14.2: em tela inteira ou janela, a apresentação leva o som do computador. Sem a permissão de áudio do sistema no macOS, o aviso explica onde liberar.
+- Ao compartilhar só uma janela (PowerPoint, Keynote), o navegador também oferece o som do sistema, no Windows e no Mac.
+- Som em estéreo e com qualidade de música (Opus até 96 kbps), sem cancelamento de eco nem supressão de ruído, que distorciam música e vídeo.
 
 ### Segurança e operação
 
