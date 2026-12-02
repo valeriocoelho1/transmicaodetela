@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { captureErrorMessage, isDisplayCaptureSupported, startDisplayCapture } from './capture';
+import {
+  captureErrorMessage,
+  isDisplayCaptureSupported,
+  offersSystemAudio,
+  startDisplayCapture,
+} from './capture';
 
 const domError = (name: string) => new DOMException('message', name);
 
@@ -34,50 +39,99 @@ describe('isDisplayCaptureSupported', () => {
   });
 });
 
+describe('offersSystemAudio', () => {
+  it.each([
+    ['Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0', true],
+    [
+      'Mac with Chrome 141',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/141.0.0.0',
+      true,
+    ],
+    [
+      'Mac with Chrome 140',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/140.0.0.0',
+      false,
+    ],
+    [
+      'Mac with Safari',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/19.0 Safari',
+      false,
+    ],
+  ])('%s', (_name, userAgent, expected) => {
+    expect(offersSystemAudio(userAgent)).toBe(expected);
+  });
+});
+
 describe('startDisplayCapture', () => {
-  const fakeStream = () =>
-    ({ getVideoTracks: () => [{ contentHint: '' }] }) as unknown as MediaStream;
+  const fakeTrack = (kind: string, readyState: MediaStreamTrackState = 'live') => ({
+    kind,
+    readyState,
+    contentHint: '',
+  });
+  const fakeStream = (audioTracks: ReturnType<typeof fakeTrack>[] = []) => {
+    const audio = [...audioTracks];
+    const video = [fakeTrack('video')];
+    return {
+      getVideoTracks: () => video,
+      getAudioTracks: () => [...audio],
+      removeTrack: (track: ReturnType<typeof fakeTrack>) => audio.splice(audio.indexOf(track), 1),
+    } as unknown as MediaStream;
+  };
   const windowsAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/141.0.0.0';
   const macAgent = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/141.0.0.0';
+  const oldMacAgent = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/140.0.0.0';
+  const capture = () =>
+    vi.fn<(options: DisplayMediaStreamOptions) => Promise<MediaStream>>(async () => fakeStream());
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('asks for screen, tab audio and system audio', async () => {
-    vi.stubGlobal('navigator', { userAgent: windowsAgent });
-    const getDisplayMedia = vi.fn<(options: DisplayMediaStreamOptions) => Promise<MediaStream>>(
-      async () => fakeStream(),
-    );
+  it.each([
+    ['Windows', windowsAgent],
+    ['Mac', macAgent],
+  ])('asks %s for tab and system audio, on screens and windows', async (_name, userAgent) => {
+    vi.stubGlobal('navigator', { userAgent });
+    const getDisplayMedia = capture();
     await startDisplayCapture({}, getDisplayMedia);
     expect(getDisplayMedia).toHaveBeenCalledTimes(1);
     expect(getDisplayMedia.mock.calls[0]?.[0]).toMatchObject({
-      audio: true,
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       systemAudio: 'include',
+      windowAudio: 'system',
     });
   });
 
-  it('asks the Mac for tab audio only', async () => {
-    vi.stubGlobal('navigator', { userAgent: macAgent });
-    const getDisplayMedia = vi.fn<(options: DisplayMediaStreamOptions) => Promise<MediaStream>>(
-      async () => fakeStream(),
-    );
+  it('asks an older Mac browser for tab audio only', async () => {
+    vi.stubGlobal('navigator', { userAgent: oldMacAgent });
+    const getDisplayMedia = capture();
     await startDisplayCapture({}, getDisplayMedia);
     expect(getDisplayMedia.mock.calls[0]?.[0]).toMatchObject({
-      audio: true,
+      audio: { echoCancellation: false },
       systemAudio: 'exclude',
+      windowAudio: 'exclude',
     });
   });
 
   it('asks for screen only, without system audio, when sound is turned off', async () => {
-    const getDisplayMedia = vi.fn<(options: DisplayMediaStreamOptions) => Promise<MediaStream>>(
-      async () => fakeStream(),
-    );
+    vi.stubGlobal('navigator', { userAgent: windowsAgent });
+    const getDisplayMedia = capture();
     await startDisplayCapture({ audio: false }, getDisplayMedia);
     expect(getDisplayMedia.mock.calls[0]?.[0]).toMatchObject({
       audio: false,
       systemAudio: 'exclude',
+      windowAudio: 'exclude',
     });
+  });
+
+  it('marks the sound as music and drops a sound track that already ended', async () => {
+    vi.stubGlobal('navigator', { userAgent: macAgent });
+    const live = fakeTrack('audio');
+    const ended = fakeTrack('audio', 'ended');
+    const stream = await startDisplayCapture({}, async () => fakeStream([live, ended]));
+    expect(stream.getAudioTracks()).toEqual([live]);
+    expect(live.contentHint).toBe('music');
+    expect(stream.getVideoTracks()[0]?.contentHint).toBe('detail');
   });
 
   it('retries with video only when the browser rejects the options', async () => {

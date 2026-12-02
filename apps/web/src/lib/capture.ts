@@ -3,7 +3,7 @@ import { CAPTURE_FRAME_RATE, CAPTURE_MAX_HEIGHT, CAPTURE_MAX_WIDTH } from '../co
 export const UNSUPPORTED_BROWSER_MESSAGE =
   'Este navegador não permite compartilhar a tela. Use um navegador de computador atualizado.';
 export const NO_AUDIO_SHARED_MESSAGE =
-  'O som não foi compartilhado. No Chrome ou no Edge, escolha uma guia do navegador e ative a opção de compartilhar o áudio da guia. Em janela ou tela inteira, o som do sistema só vai junto no Windows, e Safari e Firefox não compartilham som.';
+  'O som não foi compartilhado. Use o Chrome ou o Edge e, na janela de compartilhamento, ative a opção de áudio: numa guia, o som da guia; em tela inteira ou janela, o som do sistema. No Mac, o som do sistema precisa do macOS 14.2 ou mais novo e da permissão do navegador em Ajustes do Sistema, Privacidade e Segurança, Gravação de Tela e Áudio do Sistema; depois de liberar, reinicie o navegador. Safari e Firefox não compartilham som.';
 
 export function isDisplayCaptureSupported(): boolean {
   return (
@@ -27,12 +27,15 @@ export function captureErrorMessage(error: unknown): string {
 }
 
 export const CAPTURE_STUCK_MESSAGE =
-  'A janela de compartilhamento não abriu ou travou? Tente sem som. No Mac, confira também se o Chrome tem permissão de gravação de tela e de áudio do sistema em Ajustes do Sistema, Privacidade e Segurança.';
+  'A janela de compartilhamento não abriu ou travou? Tente sem som. No Mac, confira se o navegador tem permissão em Ajustes do Sistema, Privacidade e Segurança, Gravação de Tela e Áudio do Sistema, e reinicie o navegador depois de liberar.';
 
 interface DisplayCaptureHints {
   selfBrowserSurface: 'exclude';
   surfaceSwitching: 'include';
+  // Whole screen: offer the computer's sound.
   systemAudio: 'include' | 'exclude';
+  // A single window (a presentation app, for example): offer the computer's sound too.
+  windowAudio: 'system' | 'exclude';
 }
 
 const video: MediaTrackConstraints = {
@@ -41,26 +44,42 @@ const video: MediaTrackConstraints = {
   height: { max: CAPTURE_MAX_HEIGHT },
 };
 
-// Chrome on macOS can leave the request pending forever when it asks the system for audio
-// capture, so the Mac only asks for tab audio, which needs no system permission.
-function isMacOS(): boolean {
-  return typeof navigator !== 'undefined' && /Macintosh|Mac OS X/.test(navigator.userAgent);
+// Presentation sound is often music or video: echo cancellation, noise suppression and gain
+// control are made for voice and would distort it.
+const audio: MediaTrackConstraints = {
+  echoCancellation: false,
+  noiseSuppression: false,
+  autoGainControl: false,
+};
+
+// Chromium offers the Mac's system sound from version 141 on (with macOS 14.2 or newer); older
+// versions only get tab audio. If the macOS permission is missing the request may hang, and the
+// host page then offers to share without sound.
+const MAC_SYSTEM_AUDIO_MIN_CHROMIUM = 141;
+
+export function offersSystemAudio(userAgent: string): boolean {
+  if (!/Macintosh|Mac OS X/.test(userAgent)) return true;
+  const chromium = Number(/Chrome\/(\d+)/.exec(userAgent)?.[1] ?? 0);
+  return chromium >= MAC_SYSTEM_AUDIO_MIN_CHROMIUM;
 }
 
 // Errors thrown while the browser validates the options, before it shows its picker.
 const OPTION_ERRORS = ['TypeError', 'NotSupportedError', 'OverconstrainedError'];
 
 export async function startDisplayCapture(
-  { audio = true }: { audio?: boolean } = {},
+  { audio: withAudio = true }: { audio?: boolean } = {},
   getDisplayMedia = (options: DisplayMediaStreamOptions) =>
     navigator.mediaDevices.getDisplayMedia(options),
 ): Promise<MediaStream> {
+  const systemAudio =
+    withAudio && typeof navigator !== 'undefined' && offersSystemAudio(navigator.userAgent);
   const options: DisplayMediaStreamOptions & DisplayCaptureHints = {
     video,
-    audio,
+    audio: withAudio ? audio : false,
     selfBrowserSurface: 'exclude',
     surfaceSwitching: 'include',
-    systemAudio: audio && !isMacOS() ? 'include' : 'exclude',
+    systemAudio: systemAudio ? 'include' : 'exclude',
+    windowAudio: systemAudio ? 'system' : 'exclude',
   };
   let stream: MediaStream;
   try {
@@ -74,5 +93,10 @@ export async function startDisplayCapture(
   }
   const [videoTrack] = stream.getVideoTracks();
   if (videoTrack) videoTrack.contentHint = 'detail';
+  for (const track of stream.getAudioTracks()) {
+    // Without the macOS permission the system sound track can arrive already ended.
+    if (track.readyState === 'ended') stream.removeTrack(track);
+    else track.contentHint = 'music';
+  }
   return stream;
 }

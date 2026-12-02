@@ -213,6 +213,12 @@ export function useHostSession(roomId: string, profile: Profile) {
       setHasShared(true);
       setAudioMissing(audio && stream.getAudioTracks().length === 0);
       stream.getVideoTracks()[0]?.addEventListener('ended', stopSharing);
+      // On the Mac the system sound stops right away when the browser lacks the permission.
+      for (const track of stream.getAudioTracks()) {
+        track.addEventListener('ended', () => {
+          if (streamRef.current === stream) setAudioMissing(true);
+        });
+      }
       session.broadcaster.start(stream);
       session.socket.emit('host:live', { live: true });
       setState('live');
