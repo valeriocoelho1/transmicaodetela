@@ -677,11 +677,7 @@ button.profile .icon {
 }
 
 .stage:has(> .stage__bar) {
-  --stage-bar: calc(3.25rem + 2 * var(--px) + var(--space-4));
-}
-
-.stage:has(> .stage__bar--end) {
-  --stage-bar: calc(2.75rem + var(--space-3));
+  --stage-bar: calc(2.75rem + var(--space-4));
 }
 
 /* The screen takes the largest 16:9 size that fits: the screen box is as tall as that screen
@@ -832,6 +828,58 @@ button.profile .icon {
 
 .stage__bar--end {
   justify-content: flex-end;
+}
+
+/* Room buttons are glass pills, like the screen bezel. */
+.stage .btn {
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.5rem 1.125rem;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 999px;
+  background:
+    linear-gradient(155deg, rgb(255 255 255 / 12%), rgb(255 255 255 / 4%) 60%), rgb(22 19 31 / 45%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 10px 24px -14px rgb(0 0 0 / 80%);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.stage .btn:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 22%);
+  background:
+    linear-gradient(155deg, rgb(255 255 255 / 18%), rgb(255 255 255 / 6%) 60%), rgb(22 19 31 / 45%);
+  filter: none;
+  transform: translateY(-1px);
+}
+
+.stage .btn:active:not(:disabled) {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
+  transform: scale(0.96);
+}
+
+.stage .btn--primary {
+  border-color: rgb(255 150 130 / 45%);
+  background:
+    linear-gradient(155deg, rgb(255 255 255 / 24%), rgb(255 255 255 / 0%) 60%), rgb(232 67 46 / 82%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 32%),
+    0 12px 28px -12px rgb(232 67 46 / 70%);
+  color: #ffffff;
+}
+
+.stage .btn--primary:hover:not(:disabled) {
+  border-color: rgb(255 170 150 / 60%);
+  background:
+    linear-gradient(155deg, rgb(255 255 255 / 30%), rgb(255 255 255 / 4%) 60%), rgb(232 67 46 / 90%);
 }
 
 /* ---------- Reactions ---------- */
