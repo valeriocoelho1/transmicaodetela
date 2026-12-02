@@ -7,6 +7,7 @@ import {
   VIDEO_MAX_FRAMERATE,
 } from '../../config';
 import { IceCandidateQueue, toIceCandidate } from './ice-candidate-queue';
+import { withStereoOpus } from './opus';
 
 export interface HostBroadcasterCallbacks {
   offer(viewerId: string, sdp: OfferSdp): void;
@@ -112,7 +113,7 @@ export class HostBroadcaster {
     const peer = this.peers.get(viewerId);
     if (!peer || peer.pc.signalingState !== 'have-local-offer') return;
     try {
-      await peer.pc.setRemoteDescription(sdp);
+      await peer.pc.setRemoteDescription({ type: 'answer', sdp: withStereoOpus(sdp.sdp) });
     } catch {
       return;
     }
