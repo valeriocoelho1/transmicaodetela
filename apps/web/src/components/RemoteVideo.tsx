@@ -125,7 +125,7 @@ export function RemoteVideo({ stream, hasAudio, overlay, footer }: RemoteVideoPr
   return (
     <div className="stage">
       <div className="stage__screen">
-        <div className="tv pixel-box">
+        <div className="tv glass">
           <div
             className={visible ? 'stage__frame player' : 'stage__frame player player--idle'}
             ref={frameRef}
@@ -173,10 +173,6 @@ export function RemoteVideo({ stream, hasAudio, overlay, footer }: RemoteVideoPr
                 </button>
               )}
             </div>
-          </div>
-          <div className="tv__knobs" aria-hidden="true">
-            <span />
-            <span />
           </div>
         </div>
       </div>

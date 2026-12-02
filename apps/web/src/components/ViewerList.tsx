@@ -23,7 +23,7 @@ export function ViewerList({
   host,
 }: ViewerListProps) {
   return (
-    <Card className="viewers">
+    <Card className="viewers glass">
       {host && (
         <section className="viewers__host" aria-labelledby="viewers-host-title">
           <h2 className="card__title" id="viewers-host-title">

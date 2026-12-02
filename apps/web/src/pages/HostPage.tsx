@@ -90,7 +90,7 @@ export function HostPage() {
       <div className="room-grid">
         <div className="stage">
           <div className="stage__screen">
-            <div className="tv pixel-box">
+            <div className="tv glass">
               <div className="stage__frame">
                 {session.previewStream ? (
                   <LocalPreview stream={session.previewStream} />
@@ -101,10 +101,6 @@ export function HostPage() {
                   </div>
                 )}
                 <ReactionLayer reactions={session.reactions} onDone={session.dismissReaction} />
-              </div>
-              <div className="tv__knobs" aria-hidden="true">
-                <span />
-                <span />
               </div>
             </div>
           </div>

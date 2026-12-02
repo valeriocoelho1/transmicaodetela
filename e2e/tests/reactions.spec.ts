@@ -13,6 +13,7 @@ test('15. a viewer reaction rises over the video for the host and every viewer',
   await expectVideoPlaying(first);
   await expectVideoPlaying(second);
 
+  await first.getByRole('button', { name: 'Abrir reações' }).click();
   await first.getByRole('button', { name: 'Reagir com coração' }).click();
 
   const pages = [first, second, host];

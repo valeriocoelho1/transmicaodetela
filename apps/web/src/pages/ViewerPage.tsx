@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router';
 import { Button } from '../components/Button';
 import { Icon, type IconName } from '../components/Icon';
 import { Layout } from '../components/Layout';
-import { ReactionBar } from '../components/ReactionBar';
+import { ReactionPicker } from '../components/ReactionPicker';
 import { ReactionLayer } from '../components/ReactionLayer';
 import { RemoteVideo } from '../components/RemoteVideo';
 import { RoomBar } from '../components/RoomBar';
@@ -76,15 +76,15 @@ export function ViewerPage() {
               <ReactionLayer reactions={session.reactions} onDone={session.dismissReaction} />
             }
             footer={
-              <div className="stage__bar stage__bar--center">
-                <ReactionBar onReact={session.sendReaction} />
+              <div className="stage__bar stage__bar--end">
+                <ReactionPicker onReact={session.sendReaction} />
               </div>
             }
           />
         ) : (
           <div className="stage">
             <div className="stage__screen">
-              <div className="tv pixel-box">
+              <div className="tv glass">
                 <div className="stage__frame">
                   <StateMessage
                     icon={stateIcons[current]}
@@ -104,10 +104,6 @@ export function ViewerPage() {
                       </Link>
                     )}
                   </StateMessage>
-                </div>
-                <div className="tv__knobs" aria-hidden="true">
-                  <span />
-                  <span />
                 </div>
               </div>
             </div>

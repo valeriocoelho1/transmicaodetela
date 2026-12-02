@@ -575,6 +575,23 @@ button.profile .icon {
   background: var(--surface);
 }
 
+/* ---------- Glass ---------- */
+
+/* Frosted, see-through surface with a light edge on top, like a sheet of glass over the
+   room's soft background glow. */
+.glass {
+  margin: 0;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background:
+    linear-gradient(155deg, rgb(255 255 255 / 10%), rgb(255 255 255 / 3%) 55%), rgb(22 19 31 / 45%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    inset 0 -1px 0 rgb(255 255 255 / 4%),
+    0 18px 40px -18px rgb(0 0 0 / 70%);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+}
+
 .card__title {
   margin-bottom: var(--space-4);
   color: var(--soft);
@@ -649,6 +666,7 @@ button.profile .icon {
 
 .stage {
   --stage-bar: 0px;
+  --bezel: 10px;
 
   display: flex;
   flex-direction: column;
@@ -662,47 +680,31 @@ button.profile .icon {
   --stage-bar: calc(3.25rem + 2 * var(--px) + var(--space-4));
 }
 
-/* The TV takes the largest 16:9 size that fits: the screen box is as tall as that TV, so the
-   control bar sits right under it, and it can still shrink if the bar wraps to two rows. The TV
-   chrome is the side padding (2rem), top padding plus knobs (3.5rem) and outline plus shadow
-   (14px). */
+.stage:has(> .stage__bar--end) {
+  --stage-bar: calc(2.75rem + var(--space-3));
+}
+
+/* The screen takes the largest 16:9 size that fits: the screen box is as tall as that screen
+   plus its bezel, so the control bar sits right under it, and it can still shrink if the bar
+   wraps to two rows. */
 .stage__screen {
   display: grid;
   flex: 0 1 auto;
   place-items: center;
   height: calc(
-    min(100cqw - 2rem - 14px, (100cqh - var(--stage-bar) - 3.5rem - 14px) * 16 / 9) * 9 / 16 +
-      3.5rem + 14px
+    min(100cqw - 2 * var(--bezel), (100cqh - var(--stage-bar) - 2 * var(--bezel)) * 16 / 9) * 9 /
+      16 + 2 * var(--bezel)
   );
   min-height: 0;
   container-type: size;
 }
 
 .tv {
-  --frame-w: min(100cqw - 2rem - 14px, (100cqh - 3.5rem - 14px) * 16 / 9);
+  --frame-w: min(100cqw - 2 * var(--bezel), (100cqh - 2 * var(--bezel)) * 16 / 9);
 
-  width: calc(var(--frame-w) + 2rem);
-  margin: var(--px) calc(var(--px) + 8px) calc(var(--px) + 8px) var(--px);
-  padding: var(--space-4) var(--space-4) 0;
-  background: var(--surface);
-}
-
-.tv__knobs {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  height: 2.5rem;
-}
-
-.tv__knobs span {
-  width: 10px;
-  height: 10px;
-  background: var(--line-strong);
-}
-
-.tv__knobs span:first-child {
-  background: var(--accent);
+  width: calc(var(--frame-w) + 2 * var(--bezel));
+  padding: var(--bezel);
+  border-radius: 24px;
 }
 
 .stage__frame {
@@ -710,6 +712,7 @@ button.profile .icon {
   display: grid;
   place-items: center;
   aspect-ratio: 16 / 9;
+  border-radius: 15px;
   background: var(--stage);
   overflow: hidden;
 }
@@ -725,6 +728,7 @@ button.profile .icon {
 }
 
 .stage__frame:fullscreen {
+  border-radius: 0;
   width: 100vw;
   height: 100vh;
   aspect-ratio: auto;
@@ -826,43 +830,101 @@ button.profile .icon {
   gap: var(--space-3) var(--space-4);
 }
 
-.stage__bar--center {
-  justify-content: center;
+.stage__bar--end {
+  justify-content: flex-end;
 }
 
 /* ---------- Reactions ---------- */
 
-.reaction-bar {
+.reaction-picker {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  align-items: center;
   gap: var(--space-2);
 }
 
-.reaction-bar__btn {
+.reaction-picker__toggle {
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
-  border: 2px solid var(--line-strong);
   border-radius: 50%;
-  background: var(--surface-2);
-  font-size: 1.5rem;
-  line-height: 1;
+  color: var(--fg);
   cursor: pointer;
   transition:
-    transform 120ms ease,
-    border-color 120ms ease;
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 200ms ease;
 }
 
-.reaction-bar__btn:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px) scale(1.08);
+.reaction-picker__toggle:hover {
+  background: rgb(255 255 255 / 14%);
+  transform: scale(1.06);
 }
 
-.reaction-bar__btn:active {
+.reaction-picker__toggle:active {
   transform: scale(0.92);
+}
+
+.reaction-picker--open .reaction-picker__toggle .icon {
+  animation: pop-in 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* The emojis slide out of the button as a glass pill. */
+.reaction-picker__tray {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  opacity: 0;
+  transform: translateX(1.5rem) scale(0.85);
+  transform-origin: right center;
+  pointer-events: none;
+  transition:
+    opacity 200ms ease,
+    transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.reaction-picker--open .reaction-picker__tray {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.reaction-picker__emoji {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(6px) scale(0.6);
+  transition:
+    opacity 180ms ease,
+    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 160ms ease;
+}
+
+.reaction-picker--open .reaction-picker__emoji {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i) * 35ms), calc(var(--i) * 35ms), 0ms;
+}
+
+.reaction-picker__emoji:hover {
+  background: rgb(255 255 255 / 12%);
+  transform: translateY(-3px) scale(1.18);
+  transition-delay: 0ms;
+}
+
+.reaction-picker__emoji:active {
+  transform: scale(0.88);
 }
 
 /* Over the video and under its controls; never takes a click. */
@@ -936,10 +998,27 @@ button.profile .icon {
 /* ---------- Room grid (stage + side panel) ---------- */
 
 .app--room {
+  position: relative;
+  isolation: isolate;
   height: 100vh;
   height: 100dvh;
   min-height: 0;
-  overflow: hidden;
+  /* clip, not hidden: the glow below is larger than the page and must never scroll into view. */
+  overflow: clip;
+}
+
+.app--room::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -10%;
+  background:
+    radial-gradient(38% 42% at 22% 28%, rgb(232 67 46 / 20%), transparent 70%),
+    radial-gradient(40% 45% at 78% 72%, rgb(42 59 184 / 30%), transparent 70%),
+    radial-gradient(30% 35% at 70% 18%, rgb(255 210 63 / 8%), transparent 70%);
+  filter: blur(30px);
+  pointer-events: none;
+  animation: ambient-drift 26s ease-in-out infinite alternate;
 }
 
 .app--room .container {
@@ -971,8 +1050,15 @@ button.profile .icon {
   align-content: start;
   gap: var(--space-5);
   min-height: 0;
+  margin: 0 -14px;
+  padding: 0 14px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.room-side::-webkit-scrollbar {
+  display: none;
 }
 
 .room-side > .stack:empty {
@@ -1012,6 +1098,11 @@ button.profile .icon {
   font-weight: 400;
 }
 
+.viewers {
+  padding: var(--space-4);
+  border-radius: 24px;
+}
+
 .viewers__head {
   display: flex;
   align-items: baseline;
@@ -1040,18 +1131,17 @@ button.profile .icon {
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 2px dashed var(--line);
+  border: 1px dashed rgb(255 255 255 / 14%);
+  border-radius: 16px;
   color: var(--muted);
   font-size: 0.9375rem;
 }
 
 .viewer-list {
   display: grid;
-  gap: var(--space-2);
-  max-height: 22rem;
+  gap: 6px;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 
@@ -1060,17 +1150,40 @@ button.profile .icon {
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  background: var(--surface-2);
-  animation: viewer-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  padding: 8px 10px;
+  border: 1px solid rgb(255 255 255 / 6%);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 5%);
+  animation: viewer-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition:
+    background 200ms ease,
+    border-color 200ms ease,
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.viewer-list__item:hover {
+  border-color: rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 9%);
+  transform: translateY(-1px);
 }
 
 .viewer-list__item--self {
-  box-shadow: inset 3px 0 0 var(--primary);
+  border-color: rgb(232 67 46 / 30%);
+  background: rgb(232 67 46 / 12%);
 }
 
 .viewers__host {
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
+}
+
+.viewers .card__title {
+  margin-bottom: var(--space-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .viewer-list__item--away {
@@ -1775,7 +1888,7 @@ button.profile .icon {
   }
 
   .room-grid:not(.room-grid--single) .tv {
-    --frame-w: min(100cqw - 2rem - 14px, (55dvh - 3.5rem) * 16 / 9);
+    --frame-w: min(100cqw - 2 * var(--bezel), 55dvh * 16 / 9);
   }
 }
 
@@ -1911,7 +2024,14 @@ button.profile .icon {
 @keyframes viewer-in {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(-6px) scale(0.98);
+    filter: blur(4px);
+  }
+}
+
+@keyframes ambient-drift {
+  to {
+    transform: translate3d(-4%, 3%, 0) scale(1.08);
   }
 }
 
