@@ -10,7 +10,7 @@ Versões seguem [SemVer](https://semver.org/lang/pt-BR/). Cada versão é uma ta
 - Salas com até 10 espectadores por padrão (`MAX_VIEWERS_PER_ROOM`), no lugar de 5.
 - Landing page nova em pixel art, com "Como funciona", perguntas frequentes e "Quer contribuir?".
 - Sala do anfitrião, espectador e 404 no mesmo visual, com lugares ocupados.
-- Borda da tela fina e quadro do anfitrião e dos espectadores em vidro translúcido com desfoque, sobre um brilho suave no fundo da sala; a coluna lateral rola sem barra visível.
+- Borda da tela fina, botões da sala e quadro do anfitrião e dos espectadores em vidro translúcido com desfoque, sobre um brilho suave no fundo da sala; a coluna lateral rola sem barra visível.
 - Fontes Tiny5 e Rubik servidas pelo próprio site.
 - Nome na sala: cada pessoa começa com um nome aleatório, que pode trocar no topo da página, com um avatar da inicial.
 - Lista de espectadores com os nomes no lugar dos lugares ocupados; o espectador vê o nome do anfitrião.
@@ -35,7 +35,7 @@ Versões seguem [SemVer](https://semver.org/lang/pt-BR/). Cada versão é uma ta
 - VP9 preferido no vídeo (melhor para texto e telas), com os outros codecs como reserva.
 - O anfitrião recria sozinho a conexão de um espectador que falha ou fica desconectado, até 3 vezes seguidas.
 - Se o navegador recusar o pedido de áudio, a tela é compartilhada só com vídeo em vez de falhar, e o aviso explica como incluir o som.
-- Enquanto a janela de compartilhamento não responde, dá para cancelar; depois de 8 segundos aparece a opção "Compartilhar sem som", que pede só o vídeo.
+- Enquanto a janela de compartilhamento não responde, dá para cancelar; depois de 8 segundos aparece um aviso explicando como liberar a permissão no Mac.
 - Som do sistema no Mac a partir do Chrome ou Edge 141 com macOS 14.2: em tela inteira ou janela, a apresentação leva o som do computador. Sem a permissão de áudio do sistema no macOS, o aviso explica onde liberar.
 - Ao compartilhar só uma janela (PowerPoint, Keynote), o navegador também oferece o som do sistema, no Windows e no Mac.
 - Som em estéreo e com qualidade de música (Opus até 96 kbps), sem cancelamento de eco nem supressão de ruído, que distorciam música e vídeo.
