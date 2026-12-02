@@ -19,6 +19,7 @@ import {
   iceFromViewerPayload,
   offerPayload,
   profilePayload,
+  reactionPayload,
   type ServerToClientEvents,
   viewerJoinPayload,
   type ViewerJoinAck,
@@ -35,12 +36,18 @@ interface SocketData {
   viewerId?: string;
   // Set when the client itself closed the connection (left the page) instead of losing it.
   leftOnPurpose?: boolean;
+  reactionWindowStart?: number;
+  reactionCount?: number;
 }
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, object, SocketData>;
 type AppSocket = Socket<ClientToServerEvents, ServerToClientEvents, object, SocketData>;
 
 const shortId = (roomId: string) => `${roomId.slice(0, 4)}…`;
+
+// Reactions beyond this rate are dropped silently, so one viewer cannot flood the room.
+export const REACTIONS_PER_WINDOW = 5;
+export const REACTION_WINDOW_MS = 1_000;
 
 @WebSocketGateway()
 export class SignalingGateway
@@ -236,6 +243,32 @@ export class SignalingGateway
           .emit('viewer:updated', { viewerId: viewer.viewerId, name, avatar });
       }
       this.emitViewerList(viewer.roomId);
+    }
+  }
+
+  @SubscribeMessage('reaction:send')
+  react(@ConnectedSocket() socket: AppSocket, @MessageBody() body: unknown): void {
+    const viewer = this.viewerRoom(socket);
+    if (!viewer) return;
+    const parsed = reactionPayload.safeParse(body);
+    if (!parsed.success) return this.dropInvalid('reaction:send');
+    const now = this.now();
+    const { data } = socket;
+    if (
+      data.reactionWindowStart === undefined ||
+      now - data.reactionWindowStart >= REACTION_WINDOW_MS
+    ) {
+      data.reactionWindowStart = now;
+      data.reactionCount = 0;
+    }
+    data.reactionCount = (data.reactionCount ?? 0) + 1;
+    if (data.reactionCount > REACTIONS_PER_WINDOW) return;
+    // The sender already shows its own reaction, so everyone else in the room gets it.
+    const hostSocketId = this.rooms.get(viewer.roomId)?.hostSocketId;
+    const targets = this.rooms.viewerSocketIds(viewer.roomId).filter((id) => id !== socket.id);
+    if (hostSocketId) targets.push(hostSocketId);
+    for (const socketId of targets) {
+      this.server.to(socketId).emit('room:reaction', { reaction: parsed.data.reaction });
     }
   }
 

@@ -501,4 +501,37 @@ describe('SignalingGateway', () => {
     const health = await request(t.app.getHttpServer()).get('/api/health');
     expect(health.status).toBe(200);
   });
+
+  it('27. a viewer reaction reaches the host and the other viewers, not the sender', async () => {
+    t = await startApp();
+    const room = await t.createRoom();
+    const { host, events: hostEvents } = await joinHost(room.roomId, room.hostToken);
+    const first = await joinViewer(room.roomId);
+    const second = await joinViewer(room.roomId);
+    const toHost = waitForEvent(host, 'room:reaction');
+    const toSecond = waitForEvent(second.viewer, 'room:reaction');
+    first.viewer.emit('reaction:send', { reaction: 'heart' });
+    expect(await toHost).toEqual({ reaction: 'heart' });
+    expect(await toSecond).toEqual({ reaction: 'heart' });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(first.events.some(([event]) => event === 'room:reaction')).toBe(false);
+    expect(hostEvents.filter(([event]) => event === 'room:reaction')).toHaveLength(1);
+  });
+
+  it('28. drops reactions from the host, invalid reactions and a flood from one viewer', async () => {
+    t = await startApp();
+    const room = await t.createRoom();
+    const { host, events: hostEvents } = await joinHost(room.roomId, room.hostToken);
+    const { viewer, events: viewerEvents } = await joinViewer(room.roomId);
+    host.emit('reaction:send', { reaction: 'fire' });
+    viewer.emit('reaction:send', { reaction: 'poop' } as never);
+    viewer.emit('reaction:send', 'heart' as never);
+    for (let i = 0; i < 20; i += 1) viewer.emit('reaction:send', { reaction: 'clap' });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(viewerEvents.some(([event]) => event === 'room:reaction')).toBe(false);
+    expect(hostEvents.filter(([event]) => event === 'room:reaction')).toEqual(
+      Array.from({ length: 5 }, () => ['room:reaction', { reaction: 'clap' }]),
+    );
+    expect(viewer.connected).toBe(true);
+  });
 });
