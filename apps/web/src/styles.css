@@ -1889,6 +1889,20 @@ button.profile .icon {
     grid-template-columns: minmax(0, 1fr) 16rem;
     gap: var(--space-4);
   }
+
+  /* When the height limits the screen, it sits right next to the side panel and the spare
+     width goes to the left; the bar under it starts where the screen starts. */
+  .room-grid:not(.room-grid--single) .stage__screen {
+    justify-items: end;
+  }
+
+  .room-grid:not(.room-grid--single) .stage__bar {
+    padding-left: calc(
+      100cqw -
+        min(100cqw - 2 * var(--bezel), (100cqh - var(--stage-bar) - 2 * var(--bezel)) * 16 / 9) -
+        2 * var(--bezel)
+    );
+  }
 }
 
 /* On phones the stage sits above the side panel, so its height comes from the width. */
