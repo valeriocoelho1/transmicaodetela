@@ -163,11 +163,11 @@ export function useHostSession(roomId: string, profile: Profile) {
       socket.disconnect();
       broadcaster.dispose();
       sessionRef.current = null;
-      const stream = streamRef.current;
-      streamRef.current = null;
-      stream?.getTracks().forEach((track) => track.stop());
+      // Also clears the preview, so a session that restarts (another room, a hot reload) never
+      // keeps showing a stopped capture with a stop button that has nothing left to stop.
+      releaseStream();
     };
-  }, [roomId, finish, setState, addReaction]);
+  }, [roomId, finish, setState, addReaction, releaseStream]);
 
   useEffect(() => {
     const current = profileRef.current;
