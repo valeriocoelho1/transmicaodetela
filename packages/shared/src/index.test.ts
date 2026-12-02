@@ -6,6 +6,8 @@ import {
   PROFILE_AVATARS,
   profilePayload,
   profileAvatar,
+  REACTIONS,
+  reactionPayload,
   healthResponse,
   hostJoinPayload,
   hostLivePayload,
@@ -160,5 +162,18 @@ describe('REST responses', () => {
       roomSummaryResponse.safeParse({ roomId, live: false, viewerCount: -1, maxViewers: 5 })
         .success,
     ).toBe(false);
+  });
+});
+
+describe('reactionPayload', () => {
+  it.each(REACTIONS)('accepts %s', (reaction) => {
+    expect(reactionPayload.parse({ reaction })).toEqual({ reaction });
+  });
+
+  it('rejects unknown reactions, free text and extra shapes', () => {
+    expect(reactionPayload.safeParse({ reaction: 'poop' }).success).toBe(false);
+    expect(reactionPayload.safeParse({ reaction: '❤️' }).success).toBe(false);
+    expect(reactionPayload.safeParse({}).success).toBe(false);
+    expect(reactionPayload.safeParse('heart').success).toBe(false);
   });
 });

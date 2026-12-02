@@ -68,6 +68,12 @@ export const viewerJoinPayload = z.object({
   resume: z.object({ viewerId, token: resumeToken, needsOffer: z.boolean() }).optional(),
 });
 export const profilePayload = z.object({ name: displayName, avatar: profileAvatar.nullable() });
+
+// Reactions viewers send over the video; only these exist. The page decides how each one looks.
+export const REACTIONS = ['heart', 'laugh', 'wow', 'clap', 'fire'] as const;
+export const reaction = z.enum(REACTIONS);
+export type Reaction = z.infer<typeof reaction>;
+export const reactionPayload = z.object({ reaction });
 export const offerPayload = z.object({ viewerId, sdp: offerSdp });
 export const answerPayload = z.object({ sdp: answerSdp });
 export const iceFromHostPayload = z.object({ viewerId, candidate: iceCandidate });
@@ -80,6 +86,7 @@ export type HostJoinPayload = z.infer<typeof hostJoinPayload>;
 export type HostLivePayload = z.infer<typeof hostLivePayload>;
 export type ViewerJoinPayload = z.infer<typeof viewerJoinPayload>;
 export type ProfilePayload = z.infer<typeof profilePayload>;
+export type ReactionPayload = z.infer<typeof reactionPayload>;
 export type OfferPayload = z.infer<typeof offerPayload>;
 export type AnswerPayload = z.infer<typeof answerPayload>;
 export type IceFromHostPayload = z.infer<typeof iceFromHostPayload>;
@@ -133,6 +140,7 @@ export interface ClientToServerEvents {
   'host:end': () => void;
   'viewer:join': (payload: ViewerJoinPayload, ack: (res: ViewerJoinAck) => void) => void;
   'user:profile': (payload: ProfilePayload) => void;
+  'reaction:send': (payload: ReactionPayload) => void;
   'signal:offer': (payload: OfferPayload) => void;
   'signal:answer': (payload: AnswerPayload) => void;
   'signal:ice': (payload: IceFromHostPayload | IceFromViewerPayload) => void;
@@ -147,6 +155,7 @@ export interface ServerToClientEvents {
   'room:host-replaced': () => void;
   'room:status': (payload: { live: boolean }) => void;
   'room:ended': (payload: { reason: EndReason }) => void;
+  'room:reaction': (payload: ReactionPayload) => void;
   'signal:offer': (payload: { sdp: OfferSdp }) => void;
   'signal:answer': (payload: { viewerId: string; sdp: AnswerSdp }) => void;
   'signal:ice': (
