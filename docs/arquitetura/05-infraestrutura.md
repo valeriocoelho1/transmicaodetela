@@ -186,7 +186,7 @@ Notas:
 - `--denied-peer-ip` impede que o TURN seja usado para alcançar redes privadas a partir da internet. O arquivo atual também nega as faixas IPv6 equivalentes (`::1`, IPv4 mapeado em IPv6, NAT64, `fc00::/7`, `fe80::/10`): sem isso, `::ffff:10.0.0.1` passaria por fora das faixas IPv4.
 - `--no-tcp-relay`: o WebRTC só precisa de relay UDP; o relay TCP faria do coturn um proxy TCP para qualquer endereço público. (TURN **sobre** TCP na 3478, entre o navegador e o coturn, continua funcionando.)
 - `--max-bps=375000`: no máximo cerca de 3 Mbps por sessão em cada sentido. Cobre o vídeo de 2 Mbps com folga e limita o uso das credenciais TURN (que todo espectador recebe) como relay genérico, e com isso a conta de banda.
-- As imagens `api` e `web` levam a tag `APP_VERSION`, para o rollback não precisar de rebuild.
+- As imagens `api` e `web` levam a tag `APP_VERSION`. O deploy automático usa os 12 primeiros caracteres do commit, então cada versão publicada tem a sua imagem e o rollback não precisa de rebuild.
 - Os três serviços rodam com `no-new-privileges` e `cap_drop: ALL`. O `web` recebe só `NET_BIND_SERVICE` para ouvir nas portas 80 e 443. A API roda com sistema de arquivos somente leitura (`read_only`, com `/tmp` em memória).
 - Limites de memória (`api` 256 MB, `web` 128 MB, `coturn` 128 MB) e de processos protegem uma VM de 1 GB: um serviço descontrolado é reiniciado em vez de derrubar a máquina.
 - O coturn 4.18 já esconde a versão do software por padrão (`--no-software-attribute` está deprecado).
@@ -202,7 +202,8 @@ Notas:
 | `PUBLIC_IP` | `IP_PUBLICO_DA_VM` | IP público (Elastic IP, no caso de EC2) |
 | `PRIVATE_IP` | `IP_PRIVADO_DA_VM` | IP privado da interface da VM |
 | `MAX_VIEWERS_PER_ROOM` | `10` | Opcional |
-| `APP_VERSION` | `0.2.0` | Versão publicada (tag sem o `v`); vira a tag das imagens |
+
+`APP_VERSION` (a tag das imagens) não fica no `.env`: o deploy automático passa o commit publicado. Num comando manual, informe na frente, por exemplo `APP_VERSION=abc123def456 docker compose ...`; sem ela, a tag é `latest`.
 
 ## Portas e firewall
 
@@ -228,11 +229,20 @@ Liberar no firewall da nuvem (security group). O firewall do sistema operacional
 
 Cada push na `main` (e na `dev`, e em pull requests) roda o workflow `.github/workflows/ci.yml`: `typecheck`, `lint`, `format:check`, `test` e `build`. Os e2e ficam de fora. Se tudo passar num push na `main`, o workflow aponta a branch `production` para aquele commit.
 
-A VM não recebe conexão do GitHub. Um timer systemd (`deploy/systemd/`) roda `deploy/auto-deploy.sh` a cada 2 minutos: o script busca `production` e, se ela andou, faz `git merge --ff-only`, `docker compose -f docker-compose.prod.yml up -d --build` e limpa as imagens antigas. Assim nenhum segredo fica no GitHub e o SSH continua fechado para o resto da internet.
+A VM não recebe conexão do GitHub. Um timer systemd (`deploy/systemd/`) roda `deploy/auto-deploy.sh` a cada 2 minutos. Se `production` andou, o script:
+
+1. faz `git merge --ff-only`;
+2. roda `docker compose -f docker-compose.prod.yml up -d --build --wait` com `APP_VERSION` igual ao commit, e espera até 180 s os contêineres ficarem de pé e a API responder ao healthcheck;
+3. se deu certo, apaga as imagens mais antigas, guardando as 3 mais recentes de `api` e de `web`;
+4. se falhou (build quebrado, contêiner que não sobe ou API sem saúde), volta o checkout para o commit anterior, sobe de novo a versão anterior e anota o commit que falhou em `~/.local/state/transmicaodetela-failed-deploy`. O timer não tenta esse commit de novo; o próximo push em `production` é publicado normalmente.
+
+Assim nenhum segredo fica no GitHub e o SSH continua fechado para o resto da internet.
 
 - Um commit com verificação falhando nunca chega à `production`.
-- Todo deploy reinicia a API e encerra as salas abertas.
-- Se o build falhar na VM, o checkout já avançou e o script não tenta de novo; corrija com um novo commit ou rode `up -d --build` na mão. O erro aparece em `journalctl -u transmicaodetela-deploy`.
+- Todo deploy que muda a API reinicia o contêiner e encerra as salas abertas.
+- O resultado aparece em `journalctl -u transmicaodetela-deploy`.
+- O `--wait-timeout` exige um Docker Compose recente na VM; confira com `docker compose up --help`.
+- Rollback manual para uma versão que ainda tem imagem: `APP_VERSION=<12 primeiros caracteres do commit> docker compose -f docker-compose.prod.yml up -d --no-build`. As tags disponíveis aparecem em `docker image ls transmicaodetela-api`. Enquanto `production` não andar, o timer não mexe nisso.
 - Instalação, uma vez na VM, a partir da pasta do projeto:
   - `git fetch origin production && git checkout -B production origin/production`
   - `sudo cp deploy/systemd/transmicaodetela-deploy.* /etc/systemd/system/`

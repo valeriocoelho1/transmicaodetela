@@ -32,7 +32,8 @@ export default defineConfig({
           timeout: 120_000,
         },
         {
-          command: 'pnpm --filter @app/web exec vite',
+          // Runs on its own port, so it may share the project with a `pnpm dev` already running.
+          command: 'pnpm --filter @app/web exec vite --bypass-lock',
           cwd: '..',
           url: `http://localhost:${LOCAL_WEB_PORT}`,
           env: { WEB_PORT: String(LOCAL_WEB_PORT), API_PORT: String(LOCAL_API_PORT) },

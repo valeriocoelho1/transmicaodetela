@@ -42,6 +42,8 @@ Versões seguem [SemVer](https://semver.org/lang/pt-BR/). Cada versão é uma ta
 - coturn sem relay TCP, com banda limitada por sessão e faixas IPv6 privadas negadas.
 - `multer` forçado para 2.5.0 ou mais (GHSA-q7qp-rjg7-q26m).
 - Imagens Docker com a tag `APP_VERSION`, para rollback sem rebuild.
+- Deploy automático com a tag do commit nas imagens: espera a API responder ao healthcheck e, se a versão nova não subir, volta sozinho para a anterior e não tenta o mesmo commit de novo. As 3 imagens mais recentes ficam guardadas para rollback manual.
+- Dependências atualizadas: NestJS 12.6, `engine.io` 6.6.13, `ws` 8.23 (forçado por override) e React Router 8.5.3, corrigindo os alertas de segurança de produção do `pnpm audit`.
 - `www.$DOMAIN` redireciona (301) para `https://$DOMAIN`, mantendo caminho e parâmetros.
 - CI no GitHub Actions e deploy automático: cada push na `main` que passa nas verificações vai para a branch `production`, que a VM publica sozinha em até 2 minutos.
 
