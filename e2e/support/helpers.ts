@@ -22,9 +22,10 @@ export function url(path: string): string {
 export async function openHostRoom(
   browser: Browser,
   prepare?: (context: BrowserContext) => Promise<void>,
+  { audio = false }: { audio?: boolean } = {},
 ): Promise<{ host: Page; link: string }> {
   const context = await newContext(browser);
-  await installFakeDisplayMedia(context);
+  await installFakeDisplayMedia(context, { audio });
   await prepare?.(context);
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
     origin: new URL(BASE_URL).origin,
@@ -63,3 +64,18 @@ export async function expectVideoPlaying(page: Page): Promise<void> {
 }
 
 export const WAITING = 'Aguardando o anfitrião iniciar a transmissão.';
+
+// Keeps every RTCPeerConnection the page creates on window.peerConnections, to read its stats.
+export async function trackPeerConnections(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    const created: RTCPeerConnection[] = [];
+    (window as unknown as { peerConnections: RTCPeerConnection[] }).peerConnections = created;
+    const Native = window.RTCPeerConnection;
+    window.RTCPeerConnection = class extends Native {
+      constructor(config?: RTCConfiguration) {
+        super(config);
+        created.push(this);
+      }
+    };
+  });
+}

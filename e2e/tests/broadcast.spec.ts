@@ -4,6 +4,7 @@ import {
   expectVideoPlaying,
   openHostRoom,
   openViewer,
+  trackPeerConnections,
   url,
   WAITING,
 } from '../support/helpers';
@@ -76,4 +77,26 @@ test('6. ending the room tells viewers the host ended it', async ({ browser }) =
   await host.getByRole('button', { name: 'Encerrar sala' }).click();
   await expect(viewer.getByText('A transmissão foi encerrada pelo anfitrião.')).toBeVisible();
   await expect(viewer.getByTestId('remote-video')).toHaveCount(0);
+});
+
+test('14. the presentation sound reaches the viewer in stereo', async ({ browser }) => {
+  const { host, link } = await openHostRoom(browser, trackPeerConnections, { audio: true });
+  const viewer = await openViewer(browser, link);
+  await host.getByRole('button', { name: 'Compartilhar tela' }).click();
+  await expectVideoPlaying(viewer);
+  await expect(viewer.getByRole('button', { name: 'Ativar som' })).toBeVisible();
+  await expect(host.getByText('O som não foi compartilhado.', { exact: false })).toBeHidden();
+
+  const audio = () =>
+    host.evaluate(async () => {
+      const [pc] = (window as unknown as { peerConnections: RTCPeerConnection[] }).peerConnections;
+      const stats = [...(await pc!.getStats()).values()];
+      const outbound = stats.find((s) => s.type === 'outbound-rtp' && s.kind === 'audio');
+      const codec = stats.find((s) => s.id === outbound?.codecId);
+      return { bytesSent: outbound?.bytesSent ?? 0, codec: codec?.sdpFmtpLine ?? '' };
+    });
+  await expect.poll(async () => (await audio()).bytesSent, { timeout: 10_000 }).toBeGreaterThan(0);
+  const { codec } = await audio();
+  expect(codec).toContain('stereo=1');
+  expect(codec).toContain('maxaveragebitrate=96000');
 });

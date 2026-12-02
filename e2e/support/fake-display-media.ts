@@ -1,7 +1,10 @@
 import type { BrowserContext } from '@playwright/test';
 
-export async function installFakeDisplayMedia(context: BrowserContext): Promise<void> {
-  await context.addInitScript(() => {
+export async function installFakeDisplayMedia(
+  context: BrowserContext,
+  { audio = false }: { audio?: boolean } = {},
+): Promise<void> {
+  await context.addInitScript((withAudio: boolean) => {
     if (!navigator.mediaDevices) return;
     navigator.mediaDevices.getDisplayMedia = async () => {
       const canvas = document.createElement('canvas');
@@ -20,7 +23,24 @@ export async function installFakeDisplayMedia(context: BrowserContext): Promise<
       };
       draw();
       setInterval(draw, 1000 / 30);
-      return canvas.captureStream(30);
+      const stream = canvas.captureStream(30);
+      if (withAudio) {
+        // A different tone on each side, like stereo presentation sound.
+        const audioContext = new AudioContext();
+        const merger = audioContext.createChannelMerger(2);
+        const destination = audioContext.createMediaStreamDestination();
+        destination.channelCount = 2;
+        [440, 660].forEach((frequency, channel) => {
+          const oscillator = audioContext.createOscillator();
+          oscillator.frequency.value = frequency;
+          oscillator.connect(merger, 0, channel);
+          oscillator.start();
+        });
+        merger.connect(destination);
+        const [track] = destination.stream.getAudioTracks();
+        if (track) stream.addTrack(track);
+      }
+      return stream;
     };
-  });
+  }, audio);
 }
