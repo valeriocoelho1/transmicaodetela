@@ -10,7 +10,7 @@ Versões seguem [SemVer](https://semver.org/lang/pt-BR/). Cada versão é uma ta
 - Salas com até 10 espectadores por padrão (`MAX_VIEWERS_PER_ROOM`), no lugar de 5.
 - Landing page nova em pixel art, com "Como funciona", perguntas frequentes e "Quer contribuir?".
 - Sala do anfitrião, espectador e 404 no mesmo visual, com lugares ocupados.
-- Em janelas largas, a tela fica colada no quadro ao lado, sem um vão entre os dois.
+- Em janelas largas, o vão entre a tela e o quadro ao lado fica pequeno (no máximo 4rem), e a sobra de largura vai para a esquerda.
 - Na página do anfitrião, a coluna ao lado mostra primeiro os espectadores, depois o link da sala e, por último, os avisos.
 - Borda da tela fina e quadro do anfitrião e dos espectadores em vidro translúcido com desfoque, sobre um brilho suave no fundo da sala; a coluna lateral rola sem barra visível. Botões embaixo da tela com cantos arredondados.
 - Fontes Tiny5 e Rubik servidas pelo próprio site.

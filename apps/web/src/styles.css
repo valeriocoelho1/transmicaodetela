@@ -1890,18 +1890,31 @@ button.profile .icon {
     gap: var(--space-4);
   }
 
-  /* When the height limits the screen, it sits right next to the side panel and the spare
-     width goes to the left; the bar under it starts where the screen starts. */
+  /* When the height limits the screen, the spare width is split around it like a centered
+     screen, but the gap on the panel side never passes --screen-gap; the bar under it starts
+     where the screen starts. */
+  .room-grid:not(.room-grid--single) .stage {
+    --screen-gap: 4rem;
+  }
+
   .room-grid:not(.room-grid--single) .stage__screen {
-    justify-items: end;
+    justify-items: start;
+  }
+
+  .room-grid:not(.room-grid--single) .tv {
+    --spare: calc(100cqw - var(--frame-w) - 2 * var(--bezel));
+
+    margin-left: max(var(--spare) / 2, var(--spare) - var(--screen-gap));
   }
 
   .room-grid:not(.room-grid--single) .stage__bar {
-    padding-left: calc(
+    --spare: calc(
       100cqw -
         min(100cqw - 2 * var(--bezel), (100cqh - var(--stage-bar) - 2 * var(--bezel)) * 16 / 9) -
         2 * var(--bezel)
     );
+
+    padding-left: max(var(--spare) / 2, var(--spare) - var(--screen-gap));
   }
 }
 
