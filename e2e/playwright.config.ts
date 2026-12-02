@@ -30,6 +30,8 @@ export default defineConfig({
             MAX_VIEWERS_PER_ROOM: '2',
             ROOM_HOST_GRACE_MS: '3000',
             SWEEP_INTERVAL_MS: '500',
+            // The suite creates more rooms per minute than one person would.
+            ROOM_CREATE_LIMIT_PER_MINUTE: '100',
             ALLOWED_ORIGINS: `http://localhost:${LOCAL_WEB_PORT}`,
           },
           reuseExistingServer: false,

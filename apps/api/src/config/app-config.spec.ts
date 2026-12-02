@@ -22,6 +22,7 @@ describe('loadConfig', () => {
       socketRateLimitEvents: 300,
       socketRateLimitWindowMs: 10_000,
       maxSocketsPerIp: 20,
+      roomCreateLimitPerMinute: 10,
     });
   });
 

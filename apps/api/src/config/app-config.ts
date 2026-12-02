@@ -34,6 +34,7 @@ const envSchema = z
     SOCKET_RATE_LIMIT_EVENTS: positiveInt(300),
     SOCKET_RATE_LIMIT_WINDOW_MS: positiveInt(10_000),
     MAX_SOCKETS_PER_IP: positiveInt(20),
+    ROOM_CREATE_LIMIT_PER_MINUTE: positiveInt(10),
   })
   .superRefine((env, ctx) => {
     if (env.ALLOWED_ORIGINS.length === 0) {
@@ -70,6 +71,7 @@ export interface AppConfig {
   socketRateLimitEvents: number;
   socketRateLimitWindowMs: number;
   maxSocketsPerIp: number;
+  roomCreateLimitPerMinute: number;
 }
 
 export function loadConfig(env: Record<string, string | undefined>): AppConfig {
@@ -109,5 +111,6 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     socketRateLimitEvents: e.SOCKET_RATE_LIMIT_EVENTS,
     socketRateLimitWindowMs: e.SOCKET_RATE_LIMIT_WINDOW_MS,
     maxSocketsPerIp: e.MAX_SOCKETS_PER_IP,
+    roomCreateLimitPerMinute: e.ROOM_CREATE_LIMIT_PER_MINUTE,
   };
 }
